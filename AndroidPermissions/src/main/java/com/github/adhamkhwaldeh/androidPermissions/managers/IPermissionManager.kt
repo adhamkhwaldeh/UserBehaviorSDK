@@ -43,6 +43,10 @@ interface IPermissionManager : BaseManager<CallbackListener, ErrorListener, Base
     fun hasAllPermissions(permissions: Iterable<AndroidPermission>): Boolean =
         permissions.all { hasPermission(it) }
 
+    /** Returns true when every Android permission name is granted, including for an empty list. */
+    fun <T : List<String>> hasAllPermissions(permissionNames: T): Boolean =
+        permissionNames.all { hasPermission(it) }
+
     /** Requests one permission with the host's runtime permission launcher. */
     @Throws(MissingManifestPermissionsException::class, IllegalArgumentException::class)
     fun requestPermission(permission: AndroidPermission, launch: (Array<String>) -> Unit): Boolean =

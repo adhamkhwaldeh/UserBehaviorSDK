@@ -1,13 +1,18 @@
 package com.github.adhamkhwaldeh.androidPermissions.models
 
+import android.Manifest.permission.CALL_PHONE
+import android.Manifest.permission.CAMERA
 import android.Manifest.permission.READ_EXTERNAL_STORAGE
+import android.Manifest.permission.READ_MEDIA_AUDIO
 import android.Manifest.permission.READ_MEDIA_IMAGES
 import android.Manifest.permission.READ_MEDIA_VIDEO
 import android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+import android.Manifest.permission.WRITE_CONTACTS
 import android.Manifest.permission.WRITE_EXTERNAL_STORAGE
 import com.github.adhamkhwaldeh.androidPermissions.exceptions.MissingManifestPermissionsException
 import com.github.adhamkhwaldeh.androidPermissions.managers.AndroidAccessManager
 import com.github.adhamkhwaldeh.androidPermissions.managers.IPermissionManager
+import com.github.adhamkhwaldeh.androidPermissions.models.AndroidPermission.AccessAudio
 import com.github.adhamkhwaldeh.androidPermissions.models.AndroidPermission.AccessFile
 import com.github.adhamkhwaldeh.androidPermissions.models.AndroidPermission.AccessPhotos
 import com.github.adhamkhwaldeh.androidPermissions.models.AndroidPermission.AccessSelectedMedia
@@ -20,6 +25,24 @@ import org.junit.Test
 
 class AndroidPermissionTest {
     @Test
+    fun contactsPhoneAndCameraResolveAndRequestTheirOwnPermissions() {
+        val mask = (1L shl 5) or (1L shl 6) or (1L shl 7)
+        val permissions = AndroidPermission.fromMask(mask)
+        val names = listOf(WRITE_CONTACTS, CALL_PHONE, CAMERA)
+        assertEquals(
+            listOf(AndroidPermission.WriteContacts, AndroidPermission.CallPhone, AndroidPermission.Camera),
+            permissions,
+        )
+
+        for (sdkInt in listOf(24, 36)) {
+            val manager = permissionManager(sdkInt, declared = names.toSet(), granted = setOf(CAMERA))
+            assertEquals(permissions.zip(names.map { listOf(it) }), manager.getPermissionNames(permissions))
+            assertEquals(permissions.zip(listOf(false, false, true)), manager.hasPermissions(permissions))
+            assertTrue(manager.requestPermissions(permissions) { assertEquals(names, it.toList()) })
+        }
+    }
+
+    @Test
     fun accessFileUsesLegacyReadAndWriteOnlyWhenApplicable() {
         val legacyReadWrite = listOf(READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE)
         assertEquals(legacyReadWrite, AccessFile.resolveNames(24, 36, false))
@@ -29,6 +52,15 @@ class AndroidPermissionTest {
         assertEquals(listOf(READ_EXTERNAL_STORAGE), AccessFile.resolveNames(32, 36, false))
         assertEquals(listOf(READ_EXTERNAL_STORAGE), AccessFile.resolveNames(33, 32, false))
         assertEquals(listOf(READ_MEDIA_IMAGES, READ_MEDIA_VIDEO), AccessFile.resolveNames(33, 33, false))
+    }
+
+    @Test
+    fun audioUsesGranularPermissionOnlyOnSupportedDevicesAndTargets() {
+        assertEquals(listOf(READ_EXTERNAL_STORAGE), AccessAudio.resolveNames(32, 36, false))
+        assertEquals(listOf(READ_EXTERNAL_STORAGE), AccessAudio.resolveNames(34, 32, false))
+        assertEquals(listOf(READ_MEDIA_AUDIO), AccessAudio.resolveNames(33, 33, false))
+        assertEquals(listOf(READ_MEDIA_AUDIO), AccessAudio.resolveNames(36, 36, false))
+        assertEquals(listOf(AccessAudio), AndroidPermission.fromMask(AccessAudio.flag))
     }
 
     @Test
@@ -79,10 +111,19 @@ class AndroidPermissionTest {
     }
 
     @Test
+    fun checksAllPermissionNames() {
+        val manager = permissionManager(34, granted = setOf(READ_MEDIA_IMAGES, READ_MEDIA_VIDEO))
+
+        assertTrue(manager.hasAllPermissions(listOf(READ_MEDIA_IMAGES, READ_MEDIA_VIDEO)))
+        assertFalse(manager.hasAllPermissions(listOf(READ_MEDIA_IMAGES, READ_MEDIA_AUDIO)))
+        assertTrue(manager.hasAllPermissions(emptyList<String>()))
+    }
+
+    @Test
     fun requestsLaunchOneBatchOfDistinctSupportedNames() {
         val manager = permissionManager(
             34,
-            declared = setOf(READ_MEDIA_IMAGES, READ_MEDIA_VIDEO, READ_MEDIA_VISUAL_USER_SELECTED),
+            declared = setOf(READ_MEDIA_IMAGES, READ_MEDIA_VIDEO, READ_MEDIA_VISUAL_USER_SELECTED, READ_MEDIA_AUDIO),
         )
         val launches = mutableListOf<List<String>>()
 
@@ -90,11 +131,13 @@ class AndroidPermissionTest {
             launches.add(it.toList())
         })
         assertTrue(manager.requestPermission(AccessVideos) { launches.add(it.toList()) })
+        assertTrue(manager.requestPermission(AccessAudio) { launches.add(it.toList()) })
         assertFalse(manager.requestPermissions(emptyList()) { launches.add(it.toList()) })
         assertEquals(
             listOf(
                 listOf(READ_MEDIA_IMAGES, READ_MEDIA_VIDEO, READ_MEDIA_VISUAL_USER_SELECTED),
                 listOf(READ_MEDIA_VIDEO, READ_MEDIA_VISUAL_USER_SELECTED),
+                listOf(READ_MEDIA_AUDIO),
             ),
             launches,
         )

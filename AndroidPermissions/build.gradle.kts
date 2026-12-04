@@ -22,6 +22,9 @@ kotlin {
     jvmToolchain(17)
 }
 
+val sdkComponents = androidComponents.sdkComponents
+extra["androidSdkClasspath"] = providers.provider { sdkComponents.bootClasspath.get() }
+
 dependencies {
     api(project(":UserBehaviorSDK"))
     lintPublish(project(":AndroidPermissions-lint"))

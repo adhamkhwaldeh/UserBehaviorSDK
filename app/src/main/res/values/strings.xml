@@ -12,6 +12,7 @@
     <string name="permissions_shared_media">Shared media</string>
     <string name="permissions_photos">Photos</string>
     <string name="permissions_videos">Videos</string>
+    <string name="permissions_audio">Audio</string>
     <string name="permissions_photos_and_videos">Photos and videos</string>
     <string name="permissions_selected_media">Selected media</string>
     <string name="permissions_unsupported">Unavailable on this device</string>
@@ -20,6 +21,7 @@
     <string name="permissions_sample_status">%1$s · %2$s</string>
     <string name="permissions_request_photos">Request photo access</string>
     <string name="permissions_request_videos">Request video access</string>
+    <string name="permissions_request_audio">Request audio access</string>
     <string name="permissions_request_photos_and_videos">Request photos and videos</string>
 
     <string name="permissions_document">Document picker</string>

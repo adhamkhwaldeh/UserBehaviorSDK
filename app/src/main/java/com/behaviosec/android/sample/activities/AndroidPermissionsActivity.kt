@@ -136,6 +136,7 @@ class AndroidPermissionsActivity : ComponentActivity() {
                         val requestLabel = when (permission) {
                             AndroidPermission.AccessPhotos -> R.string.permissions_request_photos
                             AndroidPermission.AccessVideos -> R.string.permissions_request_videos
+                            AndroidPermission.AccessAudio -> R.string.permissions_request_audio
                             else -> R.string.permissions_request_photos_and_videos
                         }
                         Button(onClick = {
@@ -174,6 +175,7 @@ class AndroidPermissionsActivity : ComponentActivity() {
         val mediaSamples = listOf(
             AndroidPermission.AccessPhotos to R.string.permissions_photos,
             AndroidPermission.AccessVideos to R.string.permissions_videos,
+            AndroidPermission.AccessAudio to R.string.permissions_audio,
             AndroidPermission.AccessFile to R.string.permissions_photos_and_videos,
             AndroidPermission.AccessSelectedMedia to R.string.permissions_selected_media,
         )

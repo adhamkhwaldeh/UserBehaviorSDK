@@ -136,12 +136,35 @@ API 33 and above it checks both shared photo and video permissions for apps targ
 and uses legacy read permission for older targets. Legacy-storage apps with an effective
 write permission can also resolve the write permission on API 29 and later. [Android shared media guide](https://developer.android.com/training/data-storage/shared/media)
 
-Use `AccessPhotos` or `AccessVideos` when you only need one media type. On Android 14 and higher,
-the request includes selected-media access for apps targeting API 33 or higher. Check
+Use `AccessPhotos`, `AccessVideos`, or `AccessAudio` when you only need one media type.
+`AccessAudio` maps to `READ_MEDIA_AUDIO` on API 33 and above for apps targeting API 33+
+and to `READ_EXTERNAL_STORAGE` otherwise. Declare `READ_MEDIA_AUDIO` in the host manifest
+if you request it. Omit `AccessAudio` from the request list when the feature doesn't need
+shared audio access. An empty request list skips the launcher.
+
+On Android 14 and higher, photo and video requests include selected-media access for apps
+targeting API 33 or higher. Check
 `AccessSelectedMedia` separately from full access when processing the result.
 [Android selected photos guide](https://developer.android.com/about/versions/14/changes/partial-photo-video-access)
 
 The manager also supports direct permission names through `hasPermission(permissionName)`.
+
+For direct access, pass `AndroidPermission.WriteContacts`, `AndroidPermission.CallPhone`, or
+`AndroidPermission.Camera` to the same check and request methods. Declare the matching permission
+in the consuming app's manifest for each feature you use.
+
+| SDK permission | App manifest permission | Use |
+| --- | --- | --- |
+| `WriteContacts` | `android.permission.WRITE_CONTACTS` | Direct contacts provider writes on Android versions and targets that honor this grant. |
+| `CallPhone` | `android.permission.CALL_PHONE` | Place calls directly with `ACTION_CALL`. |
+| `Camera` | `android.permission.CAMERA` | Access the camera directly, for example through CameraX. |
+
+For user-confirmed actions, use the system contacts editor, `ACTION_DIAL`, or the system camera
+capture intent. For capture through the system camera alone, omit `CAMERA` from the app manifest.
+Android has announced a move to `MANAGE_CONTACTS` special access for direct writes on future
+targets. [Android common intents](https://developer.android.com/guide/components/intents-common.html)
+[Android contacts guidance](https://developer.android.com/blog/posts/reliable-way-to-add-and-edit-contacts-android)
+[Android permission guidance](https://developer.android.com/privacy-and-security/minimize-permission-requests#take-photo)
 
 ### Requesting permissions
 

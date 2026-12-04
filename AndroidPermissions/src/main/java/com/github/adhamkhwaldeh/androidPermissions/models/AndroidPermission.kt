@@ -17,6 +17,18 @@ sealed class AndroidPermission(val flag: Long, internal val kind: Kind) {
     /** Read access to the user's selected photos and videos on Android 14 and higher. */
     data object AccessSelectedMedia : AndroidPermission(1L shl 3, Kind.AccessSelectedMedia)
 
+    /** Read access to shared audio files. */
+    data object AccessAudio : AndroidPermission(1L shl 4, Kind.AccessAudio)
+
+    /** Direct writes to the device's contacts provider where `WRITE_CONTACTS` grants access. */
+    data object WriteContacts : AndroidPermission(1L shl 5, Kind.WriteContacts)
+
+    /** Places calls directly through `ACTION_CALL`. */
+    data object CallPhone : AndroidPermission(1L shl 6, Kind.CallPhone)
+
+    /** Direct access to the device's camera. */
+    data object Camera : AndroidPermission(1L shl 7, Kind.Camera)
+
     internal fun resolveNames(
         sdkInt: Int,
         targetSdk: Int,
@@ -25,7 +37,10 @@ sealed class AndroidPermission(val flag: Long, internal val kind: Kind) {
 
     companion object {
         private val permissions: List<AndroidPermission>
-            get() = listOf(AccessFile, AccessPhotos, AccessVideos, AccessSelectedMedia)
+            get() = listOf(
+                AccessFile, AccessPhotos, AccessVideos, AccessSelectedMedia, AccessAudio,
+                WriteContacts, CallPhone, Camera,
+            )
 
         /** Returns the permissions in [mask]. An empty mask selects no permissions. */
         @Throws(IllegalArgumentException::class)

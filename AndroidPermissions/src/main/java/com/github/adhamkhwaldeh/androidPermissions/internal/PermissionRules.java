@@ -1,5 +1,15 @@
 package com.github.adhamkhwaldeh.androidPermissions.internal;
 
+import static android.Manifest.permission.CALL_PHONE;
+import static android.Manifest.permission.CAMERA;
+import static android.Manifest.permission.READ_EXTERNAL_STORAGE;
+import static android.Manifest.permission.READ_MEDIA_AUDIO;
+import static android.Manifest.permission.READ_MEDIA_IMAGES;
+import static android.Manifest.permission.READ_MEDIA_VIDEO;
+import static android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED;
+import static android.Manifest.permission.WRITE_CONTACTS;
+import static android.Manifest.permission.WRITE_EXTERNAL_STORAGE;
+
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -10,18 +20,15 @@ public final class PermissionRules {
     public static final int GRANULAR_MEDIA = 33;
     public static final int SELECTED_MEDIA = 34;
 
-    private static final String READ_EXTERNAL_STORAGE = "android.permission.READ_EXTERNAL_STORAGE";
-    private static final String WRITE_EXTERNAL_STORAGE = "android.permission.WRITE_EXTERNAL_STORAGE";
-    private static final String READ_MEDIA_IMAGES = "android.permission.READ_MEDIA_IMAGES";
-    private static final String READ_MEDIA_VIDEO = "android.permission.READ_MEDIA_VIDEO";
-    private static final String READ_MEDIA_VISUAL_USER_SELECTED =
-            "android.permission.READ_MEDIA_VISUAL_USER_SELECTED";
-
     public enum Kind {
         AccessFile,
         AccessPhotos,
         AccessVideos,
-        AccessSelectedMedia;
+        AccessSelectedMedia,
+        AccessAudio,
+        WriteContacts,
+        CallPhone,
+        Camera;
 
         public boolean isVisualMedia() {
             return this == AccessFile || this == AccessPhotos || this == AccessVideos;
@@ -45,11 +52,19 @@ public final class PermissionRules {
                 return Collections.singletonList(usesGranularMedia ? READ_MEDIA_IMAGES : READ_EXTERNAL_STORAGE);
             case AccessVideos:
                 return Collections.singletonList(usesGranularMedia ? READ_MEDIA_VIDEO : READ_EXTERNAL_STORAGE);
+            case AccessAudio:
+                return Collections.singletonList(usesGranularMedia ? READ_MEDIA_AUDIO : READ_EXTERNAL_STORAGE);
             case AccessSelectedMedia:
                 if (sdk >= SELECTED_MEDIA && targetSdk >= GRANULAR_MEDIA) {
                     return Collections.singletonList(READ_MEDIA_VISUAL_USER_SELECTED);
                 }
                 return Collections.emptyList();
+            case WriteContacts:
+                return Collections.singletonList(WRITE_CONTACTS);
+            case CallPhone:
+                return Collections.singletonList(CALL_PHONE);
+            case Camera:
+                return Collections.singletonList(CAMERA);
             default:
                 throw new AssertionError(kind);
         }
