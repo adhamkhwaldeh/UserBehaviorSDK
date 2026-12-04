@@ -4,11 +4,15 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import com.github.adhamkhwaldeh.androidPermissions.models.FileAccessResult
+import com.github.adhamkhwaldeh.commonsdk.listeners.callbacks.CallbackListener
+import com.github.adhamkhwaldeh.commonsdk.listeners.errors.ErrorListener
+import com.github.adhamkhwaldeh.commonsdk.managers.BaseManager
+import com.github.adhamkhwaldeh.commonsdk.options.BaseSDKOptions
 import java.io.IOException
 import java.io.InputStream
 
 /** Provides read access to files selected through Android's Storage Access Framework. */
-interface IFileAccessManager {
+interface IFileAccessManager : BaseManager<CallbackListener, ErrorListener, BaseSDKOptions> {
     companion object {
         /** Creates a manager backed by the application's content resolver. */
         fun create(context: Context): IFileAccessManager =

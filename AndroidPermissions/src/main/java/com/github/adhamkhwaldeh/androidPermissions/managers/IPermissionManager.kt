@@ -7,9 +7,13 @@ import android.os.Build
 import android.os.Environment
 import com.github.adhamkhwaldeh.androidPermissions.exceptions.MissingManifestPermissionsException
 import com.github.adhamkhwaldeh.androidPermissions.models.AndroidPermission
+import com.github.adhamkhwaldeh.commonsdk.listeners.callbacks.CallbackListener
+import com.github.adhamkhwaldeh.commonsdk.listeners.errors.ErrorListener
+import com.github.adhamkhwaldeh.commonsdk.managers.BaseManager
+import com.github.adhamkhwaldeh.commonsdk.options.BaseSDKOptions
 
 /** Checks and requests Android permissions for the consuming app. */
-interface IPermissionManager {
+interface IPermissionManager : BaseManager<CallbackListener, ErrorListener, BaseSDKOptions> {
     /** Checks an Android permission by name, such as a constant from `android.Manifest.permission`. */
     fun hasPermission(permission: String): Boolean
 
@@ -82,7 +86,7 @@ interface IPermissionManager {
     }
 }
 
-internal class PermissionManager(private val context: Context) : IPermissionManager {
+internal class PermissionManager(private val context: Context) : AndroidAccessManager(), IPermissionManager {
     override fun hasPermission(permission: String): Boolean =
         context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 

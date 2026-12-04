@@ -6,6 +6,7 @@ import android.Manifest.permission.READ_MEDIA_VIDEO
 import android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
 import android.Manifest.permission.WRITE_EXTERNAL_STORAGE
 import com.github.adhamkhwaldeh.androidPermissions.exceptions.MissingManifestPermissionsException
+import com.github.adhamkhwaldeh.androidPermissions.managers.AndroidAccessManager
 import com.github.adhamkhwaldeh.androidPermissions.managers.IPermissionManager
 import com.github.adhamkhwaldeh.androidPermissions.models.AndroidPermission.AccessFile
 import com.github.adhamkhwaldeh.androidPermissions.models.AndroidPermission.AccessPhotos
@@ -140,7 +141,7 @@ class AndroidPermissionTest {
         sdkInt: Int,
         declared: Set<String> = emptySet(),
         granted: Set<String> = emptySet(),
-    ): IPermissionManager = object : IPermissionManager {
+    ): IPermissionManager = object : AndroidAccessManager(), IPermissionManager {
         override fun hasPermission(permission: String) = permission in granted
 
         override fun getDeclaredPermissionNames() = declared

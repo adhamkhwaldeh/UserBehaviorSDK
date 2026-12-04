@@ -5,7 +5,11 @@ import android.app.Application
 import android.content.Context
 import android.view.View
 import com.github.adhamkhwaldeh.commonsdk.exceptions.BaseSDKException
+import com.github.adhamkhwaldeh.commonsdk.listeners.callbacks.CallbackListener
+import com.github.adhamkhwaldeh.commonsdk.listeners.configs.ManagerConfigInterface
 import com.github.adhamkhwaldeh.commonsdk.listeners.errors.ErrorListener
+import com.github.adhamkhwaldeh.commonsdk.managers.BaseManager
+import com.github.adhamkhwaldeh.commonsdk.models.ManagerKey
 import com.github.adhamkhwaldeh.commonsdk.sdks.BaseSDKImpl
 import com.github.adhamkhwaldeh.userBehaviorSDK.config.AccelerometerConfig
 import com.github.adhamkhwaldeh.userBehaviorSDK.config.SensorConfig

@@ -13,7 +13,7 @@ import java.io.InputStream
 
 internal class FileAccessManager(
     private val context: Context,
-) : IFileAccessManager {
+) : AndroidAccessManager(), IFileAccessManager {
     private val contentResolver = context.contentResolver
 
     override fun createOpenFileIntent(mimeType: String): Intent =
