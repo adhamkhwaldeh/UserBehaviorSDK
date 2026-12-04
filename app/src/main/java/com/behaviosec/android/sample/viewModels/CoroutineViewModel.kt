@@ -6,17 +6,15 @@ import android.view.View
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.adhamkhwaldeh.userBehaviorSDK.UserBehaviorCoreSDK
-import com.github.adhamkhwaldeh.userBehaviorSDK.config.AccelerometerConfig
-import com.github.adhamkhwaldeh.userBehaviorSDK.config.TouchConfig
 import com.github.adhamkhwaldeh.commonsdk.exceptions.BaseSDKException
-import com.github.adhamkhwaldeh.userBehaviorSDK.managers.accelerometer.IAccelerometerManager
+import com.github.adhamkhwaldeh.userBehaviorSDK.managers.sensors.ISensorsManager
 import com.github.adhamkhwaldeh.userBehaviorSDK.managers.touchs.ITouchManager
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.AccelerometerEventModel
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.AccuracyChangedModel
+import com.github.adhamkhwaldeh.userBehaviorSDK.models.ManagerAccelerometerSensorKey
+import com.github.adhamkhwaldeh.userBehaviorSDK.models.SensorEventModel
+import com.github.adhamkhwaldeh.userBehaviorSDK.models.SensorAccuracyChangedModel
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.MotionEventModel
-import com.github.adhamkhwaldeh.userBehaviorSDKKtx.AccelerometerResult
-import com.github.adhamkhwaldeh.userBehaviorSDKKtx.accelerometerResultFlow
-import com.github.adhamkhwaldeh.userBehaviorSDKKtx.accelerometerResultLiveData
+import com.github.adhamkhwaldeh.userBehaviorSDKKtx.SensorsResult
+import com.github.adhamkhwaldeh.userBehaviorSDKKtx.sensorResultFlow
 import com.github.adhamkhwaldeh.userBehaviorSDKKtx.accuracyChangedEvents
 import com.github.adhamkhwaldeh.userBehaviorSDKKtx.errors
 import com.github.adhamkhwaldeh.userBehaviorSDKKtx.sensorChangedEvents
@@ -31,19 +29,19 @@ class CoroutineViewModel(
 ) : ViewModel() {
 
     //#region Accelerometer
-    private val accelerometerManager: IAccelerometerManager =
-        userBehaviorCoreSDK.getAccelerometerManager()
+    private val accelerometerManager: ISensorsManager =
+        userBehaviorCoreSDK.fetchOrCreateSensorManager(ManagerAccelerometerSensorKey)
 
-    private val _lastAccelerometerEvent = MutableStateFlow<AccelerometerEventModel?>(null)
-    val lastAccelerometerEvent: StateFlow<AccelerometerEventModel?> = _lastAccelerometerEvent
-    private val _lastAccuracyEvent = MutableStateFlow<AccuracyChangedModel?>(null)
-    val lastAccuracyEvent: StateFlow<AccuracyChangedModel?> = _lastAccuracyEvent
+    private val _lastAccelerometerEvent = MutableStateFlow<SensorEventModel?>(null)
+    val lastAccelerometerEvent: StateFlow<SensorEventModel?> = _lastAccelerometerEvent
+    private val _lastAccuracyEvent = MutableStateFlow<SensorAccuracyChangedModel?>(null)
+    val lastAccuracyEvent: StateFlow<SensorAccuracyChangedModel?> = _lastAccuracyEvent
 
     private val _accelerometerError = MutableStateFlow<BaseSDKException?>(null)
     val accelerometerError: StateFlow<BaseSDKException?> = _accelerometerError
 
-    private val _accelerometerResult = MutableStateFlow<Result<AccelerometerResult>?>(null)
-    val accelerometerResult: StateFlow<Result<AccelerometerResult>?> = _accelerometerResult
+    private val _accelerometerResult = MutableStateFlow<Result<SensorsResult>?>(null)
+    val accelerometerResult: StateFlow<Result<SensorsResult>?> = _accelerometerResult
 
     init {
         // 3. Collect from the KTX flows and update the StateFlows
@@ -64,7 +62,7 @@ class CoroutineViewModel(
         }
 
         viewModelScope.launch {
-            accelerometerManager.accelerometerResultFlow().collect {
+            accelerometerManager.sensorResultFlow().collect {
                 _accelerometerResult.value = it
             }
         }

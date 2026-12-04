@@ -9,17 +9,17 @@ import android.util.Log;
 import com.behaviosec.android.sample.databinding.ActivityXmlSampleBinding;
 import com.behaviosec.android.sample.helpers.Helper;
 import com.github.adhamkhwaldeh.userBehaviorSDK.UserBehaviorCoreSDK;
-import com.github.adhamkhwaldeh.userBehaviorSDK.config.AccelerometerConfig;
 import com.github.adhamkhwaldeh.userBehaviorSDK.config.TouchConfig;
 import com.github.adhamkhwaldeh.commonsdk.exceptions.BaseSDKException;
-import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.AccelerometerErrorListener;
-import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.AccelerometerListener;
+import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.SensorErrorListener;
+import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.SensorListener;
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.TouchErrorListener;
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.TouchListener;
-import com.github.adhamkhwaldeh.userBehaviorSDK.managers.accelerometer.IAccelerometerManager;
+import com.github.adhamkhwaldeh.userBehaviorSDK.managers.sensors.ISensorsManager;
 import com.github.adhamkhwaldeh.userBehaviorSDK.managers.touchs.ITouchManager;
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.AccelerometerEventModel;
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.AccuracyChangedModel;
+import com.github.adhamkhwaldeh.userBehaviorSDK.models.ManagerAccelerometerSensorKey;
+import com.github.adhamkhwaldeh.userBehaviorSDK.models.SensorEventModel;
+import com.github.adhamkhwaldeh.userBehaviorSDK.models.SensorAccuracyChangedModel;
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.MotionEventModel;
 
 import org.koin.java.KoinJavaComponent;
@@ -35,28 +35,29 @@ public class JavaSampleActivity extends AppCompatActivity {
         // 2. Get the UserBehaviorCoreSDK instance from Koin
         UserBehaviorCoreSDK userBehaviorCoreSDK = KoinJavaComponent.get(UserBehaviorCoreSDK.class);
 
-        //#region AccelerometerManager
-        IAccelerometerManager accelerometerManager = userBehaviorCoreSDK.getAccelerometerManager();
+        //#region Accelerometer
+        ISensorsManager accelerometerManager = userBehaviorCoreSDK.fetchOrCreateSensorManager(
+                ManagerAccelerometerSensorKey.INSTANCE, null);
         accelerometerManager.setEnabled(true).setDebugMode(true).setLoggingEnabled(true);
 
-        accelerometerManager.addListener(new AccelerometerListener() {
+        accelerometerManager.addListener(new SensorListener() {
             @Override
-            public void onAccuracyChanged(@NonNull AccuracyChangedModel model) {
+            public void onAccuracyChanged(@NonNull SensorAccuracyChangedModel model) {
                 binding.accelerometerAccuracy.setText(Helper.INSTANCE.accuracyChangedMessage(model));
             }
 
             @Override
-            public void onSensorChanged(@NonNull AccelerometerEventModel model) {
-                binding.accelerometerSensor.setText(Helper.INSTANCE.accelerometerEventMessage(model));
-                Log.d("AccelerometerManager", Helper.INSTANCE.accelerometerEventMessage(model));
+            public void onSensorChanged(@NonNull SensorEventModel model) {
+                binding.accelerometerSensor.setText(Helper.INSTANCE.sensorEventMessage(model));
+                Log.d("Accelerometer", Helper.INSTANCE.sensorEventMessage(model));
             }
         });
 
-        accelerometerManager.addErrorListener(new AccelerometerErrorListener() {
+        accelerometerManager.addErrorListener(new SensorErrorListener() {
             @Override
             public void onError(@NonNull BaseSDKException error) {
                 var msg = Helper.INSTANCE.managerErrorMessage(error);
-                Log.e("AccelerometerManager", msg);
+                Log.e("Accelerometer", msg);
                 binding.accelerometerAccuracy.setText(msg);
                 binding.accelerometerSensor.setText(msg);
             }

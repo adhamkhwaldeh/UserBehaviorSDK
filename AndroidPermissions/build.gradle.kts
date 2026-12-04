@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
+    id("maven-publish")
 }
 
 android {
@@ -25,4 +26,18 @@ dependencies {
     api(project(":UserBehaviorSDK"))
     lintPublish(project(":AndroidPermissions-lint"))
     testImplementation(libs.junit)
+}
+
+
+afterEvaluate {
+    publishing {
+        publications {
+            create<MavenPublication>("release") {
+                from(components["release"])
+                groupId = "com.github.adhamkhwaldeh"
+                artifactId = "androidPermissions"
+                version = "1.0.0"
+            }
+        }
+    }
 }

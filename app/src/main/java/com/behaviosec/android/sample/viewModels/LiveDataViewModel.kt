@@ -8,18 +8,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.switchMap
 import androidx.lifecycle.viewModelScope
 import com.github.adhamkhwaldeh.userBehaviorSDK.UserBehaviorCoreSDK
-import com.github.adhamkhwaldeh.userBehaviorSDK.config.AccelerometerConfig
-import com.github.adhamkhwaldeh.commonsdk.exceptions.BaseSDKException
-import com.github.adhamkhwaldeh.userBehaviorSDK.managers.accelerometer.IAccelerometerManager
+import com.github.adhamkhwaldeh.userBehaviorSDK.managers.sensors.ISensorsManager
 import com.github.adhamkhwaldeh.userBehaviorSDK.managers.touchs.ITouchManager
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.AccelerometerEventModel
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.AccuracyChangedModel
+import com.github.adhamkhwaldeh.userBehaviorSDK.models.ManagerAccelerometerSensorKey
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.MotionEventModel
-import com.github.adhamkhwaldeh.userBehaviorSDKKtx.AccelerometerResult
-import com.github.adhamkhwaldeh.userBehaviorSDKKtx.accelerometerResultLiveData
-import com.github.adhamkhwaldeh.userBehaviorSDKKtx.accuracyChangedEventsLiveData
-import com.github.adhamkhwaldeh.userBehaviorSDKKtx.errorsLiveData
-import com.github.adhamkhwaldeh.userBehaviorSDKKtx.sensorChangedLiveData
+import com.github.adhamkhwaldeh.userBehaviorSDKKtx.SensorsResult
+import com.github.adhamkhwaldeh.userBehaviorSDKKtx.sensorResultLiveData
 import com.github.adhamkhwaldeh.userBehaviorSDKKtx.touchResultLiveData
 import kotlinx.coroutines.launch
 
@@ -33,20 +27,11 @@ class LiveDataViewModel(
 ) : ViewModel() {
 
     //#region Accelerometer
-    private val accelerometerManager: IAccelerometerManager =
-        userBehaviorCoreSDK.getAccelerometerManager()
+    private val accelerometerManager: ISensorsManager =
+        userBehaviorCoreSDK.fetchOrCreateSensorManager(ManagerAccelerometerSensorKey)
 
-    val lastAccelerometerEvent: LiveData<AccelerometerEventModel> =
-        accelerometerManager.sensorChangedLiveData()
-
-    val lastAccuracyEvent: LiveData<AccuracyChangedModel> =
-        accelerometerManager.accuracyChangedEventsLiveData()
-
-    val accelerometerError: LiveData<BaseSDKException> =
-        accelerometerManager.errorsLiveData()
-
-    val accelerometerResult: LiveData<Result<AccelerometerResult>> =
-        accelerometerManager.accelerometerResultLiveData()
+    val accelerometerResult: LiveData<Result<SensorsResult>> =
+        accelerometerManager.sensorResultLiveData()
 
     /**
      * Starts tracking accelerometer data.

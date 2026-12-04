@@ -9,18 +9,13 @@ import com.behaviosec.android.sample.R
 import com.behaviosec.android.sample.databinding.ActivityXmlSampleBinding
 import com.behaviosec.android.sample.helpers.toMessage
 import com.behaviosec.android.sample.viewModels.LiveDataViewModel
-import com.github.adhamkhwaldeh.userBehaviorSDK.config.AccelerometerConfig
 import com.github.adhamkhwaldeh.userBehaviorSDK.config.TouchConfig
 import com.github.adhamkhwaldeh.commonsdk.exceptions.BaseSDKException
-import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.AccelerometerListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.TouchListener
-import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.AccelerometerErrorListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.TouchErrorListener
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.AccelerometerEventModel
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.AccuracyChangedModel
 
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.MotionEventModel
-import com.github.adhamkhwaldeh.userBehaviorSDKKtx.AccelerometerResult
+import com.github.adhamkhwaldeh.userBehaviorSDKKtx.SensorsResult
 import org.koin.android.ext.android.get
 
 class LiveDataSampleActivity : AppCompatActivity() {
@@ -33,14 +28,14 @@ class LiveDataSampleActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
 
-        setupAccelerometerManager()
+        setupAccelerometer()
 
         setupTouchManager()
 
         setupViewTouchManager()
     }
 
-    private fun setupAccelerometerManager() {
+    private fun setupAccelerometer() {
         binding.startAccelerometerButton.setOnClickListener { liveDataViewModel.startTracking() }
         binding.stopAccelerometerButton.setOnClickListener { liveDataViewModel.stopTracking() }
 
@@ -48,32 +43,19 @@ class LiveDataSampleActivity : AppCompatActivity() {
         liveDataViewModel.accelerometerResult.observe(this, Observer { result ->
             result.fold(onSuccess = { accel ->
                 when (accel) {
-                    is AccelerometerResult.SensorChanged -> {
+                    is SensorsResult.SensorChanged -> {
                         binding.accelerometerSensor.text = accel.model.toMessage()
                     }
 
-                    is AccelerometerResult.AccuracyChanged -> {
+                    is SensorsResult.AccuracyChanged -> {
                         binding.accelerometerAccuracy.text = accel.model.toMessage()
                     }
                 }
             }, onFailure = { error ->
                 val msg = BaseSDKException.fromException(error).toMessage()
-                Log.e("AccelerometerManager", msg)
+                Log.e("Accelerometer", msg)
             })
         })
-
-        liveDataViewModel.lastAccelerometerEvent.observe(this, Observer { event ->
-
-        })
-
-        liveDataViewModel.lastAccuracyEvent.observe(this, Observer { accuracy ->
-
-        })
-
-        liveDataViewModel.accelerometerError.observe(this, Observer { error ->
-
-        })
-
     }
 
     private fun setupTouchManager() {

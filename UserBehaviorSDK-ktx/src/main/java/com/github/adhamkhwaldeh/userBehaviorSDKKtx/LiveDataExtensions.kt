@@ -3,18 +3,13 @@ package com.github.adhamkhwaldeh.userBehaviorSDKKtx
 import androidx.lifecycle.LiveData
 import com.github.adhamkhwaldeh.userBehaviorSDK.UserBehaviorCoreSDK
 import com.github.adhamkhwaldeh.commonsdk.exceptions.BaseSDKException
-import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.AccelerometerListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.SensorListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.TouchListener
-import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.AccelerometerErrorListener
 import com.github.adhamkhwaldeh.commonsdk.listeners.errors.ErrorListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.SensorErrorListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.TouchErrorListener
-import com.github.adhamkhwaldeh.userBehaviorSDK.managers.accelerometer.IAccelerometerManager
 import com.github.adhamkhwaldeh.userBehaviorSDK.managers.sensors.ISensorsManager
 import com.github.adhamkhwaldeh.userBehaviorSDK.managers.touchs.ITouchManager
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.AccelerometerEventModel
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.AccuracyChangedModel
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.MotionEventModel
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.SensorAccuracyChangedModel
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.SensorEventModel
@@ -58,75 +53,6 @@ fun ITouchManager.touchEventsLiveData(): LiveData<MotionEventModel> {
 fun ITouchManager.errorsLiveData(): LiveData<BaseSDKException> {
     return object : LiveData<BaseSDKException>() {
         private val listener = object : TouchErrorListener {
-            override fun onError(error: BaseSDKException) {
-                postValue(error)
-            }
-        }
-
-        override fun onActive() {
-            super.onActive()
-            this@errorsLiveData.addErrorListener(listener)
-        }
-
-        override fun onInactive() {
-            super.onInactive()
-            this@errorsLiveData.removeErrorListener(listener)
-        }
-    }
-}
-
-//endregion
-
-//#region AccelerometerManager
-/**
- * Creates a LiveData that posts accelerometer sensor data changes.
- */
-fun IAccelerometerManager.sensorChangedLiveData(): LiveData<AccelerometerEventModel> {
-    return object : LiveData<AccelerometerEventModel>() {
-        private val listener = object : AccelerometerListener {
-            override fun onSensorChanged(model: AccelerometerEventModel) {
-                postValue(model)
-            }
-        }
-
-        override fun onActive() {
-            super.onActive()
-            this@sensorChangedLiveData.addListener(listener)
-        }
-
-        override fun onInactive() {
-            super.onInactive()
-            this@sensorChangedLiveData.removeListener(listener)
-        }
-    }
-}
-
-fun IAccelerometerManager.accuracyChangedEventsLiveData(): LiveData<AccuracyChangedModel> {
-    return object : LiveData<AccuracyChangedModel>() {
-        private val listener = object : AccelerometerListener {
-            override fun onAccuracyChanged(model: AccuracyChangedModel) {
-                postValue(model)
-            }
-        }
-
-        override fun onActive() {
-            super.onActive()
-            this@accuracyChangedEventsLiveData.addListener(listener)
-        }
-
-        override fun onInactive() {
-            super.onInactive()
-            this@accuracyChangedEventsLiveData.removeListener(listener)
-        }
-    }
-}
-
-/**
- * Creates a LiveData that emits errors from a `IAccelerometerManager`.
- */
-fun IAccelerometerManager.errorsLiveData(): LiveData<BaseSDKException> {
-    return object : LiveData<BaseSDKException>() {
-        private val listener = object : AccelerometerErrorListener {
             override fun onError(error: BaseSDKException) {
                 postValue(error)
             }

@@ -46,19 +46,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.behaviosec.android.sample.R
 import com.behaviosec.android.sample.helpers.fetchView
-import com.behaviosec.android.sample.helpers.formatAccelerometerResult
+import com.behaviosec.android.sample.helpers.formatSensorsResult
 import com.behaviosec.android.sample.helpers.formatTouchResult
 import com.behaviosec.android.sample.ui.DisplayButtons
 import com.behaviosec.android.sample.viewModels.CoroutineViewModel
 import com.github.adhamkhwaldeh.userBehaviorSDK.UserBehaviorCoreSDK
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.MotionEventModel
 import com.github.adhamkhwaldeh.userBehaviorSDKCompose.ProvideUserBehaviorSDK
-import com.github.adhamkhwaldeh.userBehaviorSDKCompose.collectViewTouchEvents
-import com.github.adhamkhwaldeh.userBehaviorSDKCompose.rememberAccelerometerManager
-import com.github.adhamkhwaldeh.userBehaviorSDKCompose.rememberActivityTouchManager
-import com.github.adhamkhwaldeh.userBehaviorSDKKtx.AccelerometerResult
-import com.github.adhamkhwaldeh.userBehaviorSDKKtx.accelerometerResultFlow
-import com.github.adhamkhwaldeh.userBehaviorSDKKtx.touchResultFlow
 import org.koin.android.ext.android.get
 
 class ComposeActivity : ComponentActivity() {
@@ -134,7 +128,7 @@ fun UserBehaviorExperimentalScreen(
             viewModel.stopTracking()
         })
         // Display formatted data
-        val (accelMsg, accelColor) = formatAccelerometerResult(accelerometerData)
+        val (accelMsg, accelColor) = formatSensorsResult(accelerometerData)
         Text(text = accelMsg, color = accelColor)
 
         // --- Touch Activity Section ---

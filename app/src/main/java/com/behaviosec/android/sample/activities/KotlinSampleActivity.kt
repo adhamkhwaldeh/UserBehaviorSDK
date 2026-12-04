@@ -6,15 +6,15 @@ import androidx.appcompat.app.AppCompatActivity
 import com.behaviosec.android.sample.databinding.ActivityXmlSampleBinding // Using the correct binding class
 import com.behaviosec.android.sample.helpers.toMessage
 import com.github.adhamkhwaldeh.userBehaviorSDK.UserBehaviorCoreSDK
-import com.github.adhamkhwaldeh.userBehaviorSDK.config.AccelerometerConfig
 import com.github.adhamkhwaldeh.userBehaviorSDK.config.TouchConfig
 import com.github.adhamkhwaldeh.commonsdk.exceptions.BaseSDKException
-import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.AccelerometerListener
+import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.SensorListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.TouchListener
-import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.AccelerometerErrorListener
+import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.SensorErrorListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.TouchErrorListener
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.AccelerometerEventModel
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.AccuracyChangedModel
+import com.github.adhamkhwaldeh.userBehaviorSDK.models.ManagerAccelerometerSensorKey
+import com.github.adhamkhwaldeh.userBehaviorSDK.models.SensorEventModel
+import com.github.adhamkhwaldeh.userBehaviorSDK.models.SensorAccuracyChangedModel
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.MotionEventModel
 import org.koin.android.ext.android.get
 
@@ -30,31 +30,31 @@ class KotlinSampleActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
 
-        setupAccelerometerManager()
+        setupAccelerometer()
         setupTouchManager()
         setupViewTouchManager()
     }
 
-    private fun setupAccelerometerManager() {
+    private fun setupAccelerometer() {
         val accelerometerManager =
-            userBehaviorCoreSDK.getAccelerometerManager()
+            userBehaviorCoreSDK.fetchOrCreateSensorManager(ManagerAccelerometerSensorKey)
         accelerometerManager.setEnabled(true).setDebugMode(true).setLoggingEnabled(true)
 
-        accelerometerManager.addListener(object : AccelerometerListener {
-            override fun onAccuracyChanged(model: AccuracyChangedModel) {
+        accelerometerManager.addListener(object : SensorListener {
+            override fun onAccuracyChanged(model: SensorAccuracyChangedModel) {
                 binding.accelerometerAccuracy.text = model.toMessage()
             }
 
-            override fun onSensorChanged(model: AccelerometerEventModel) {
+            override fun onSensorChanged(model: SensorEventModel) {
                 binding.accelerometerSensor.text = model.toMessage()
 
             }
         })
 
-        accelerometerManager.addErrorListener(object : AccelerometerErrorListener {
+        accelerometerManager.addErrorListener(object : SensorErrorListener {
             override fun onError(error: BaseSDKException) {
                 val msg = error.toMessage()
-                Log.e("AccelerometerManager", msg)
+                Log.e("Accelerometer", msg)
                 binding.accelerometerAccuracy.text = msg
                 binding.accelerometerSensor.text = msg
             }

@@ -20,7 +20,7 @@ import com.github.adhamkhwaldeh.userBehaviorSDK.models.SensorEventModel
 import com.github.adhamkhwaldeh.userBehaviorSDK.repositories.HelpersRepository
 
 /**
- * An abstract base class for sensor-based managers (e.g., Accelerometer, Gyroscope).
+ * A manager for Android sensors (e.g., Accelerometer, Gyroscope).
  * It handles the common logic for sensor registration, state management, and event listening.
  *
  * @property context The application context.
@@ -69,19 +69,11 @@ internal class SensorsManager private constructor(
                     helpersRepository.getCurrentDate()
                 )
                 notifyListeners { it.onSensorChanged(model) }
-//                for (listener in delegatedListeners) {
-//                    listener.onSensorChanged(model)
-//                }
             }
             if (event != null) {
                 logger.d(
-                    context.getString(R.string.accelerometer),
-                    context.getString(
-                        R.string.accelerometer_values,
-                        event.values[0],
-                        event.values[1],
-                        event.values[2]
-                    ),
+                    context.getString(R.string.sensors_manager),
+                    event.values.contentToString(),
                     config
                 )
             }
@@ -93,11 +85,8 @@ internal class SensorsManager private constructor(
                 sensor, accuracy, helpersRepository.getCurrentDate()
             )
             notifyListeners { it.onAccuracyChanged(model) }
-//            for (listener in delegatedListeners) {
-//                listener.onAccuracyChanged(model)
-//            }
             logger.d(
-                context.getString(R.string.accelerometer),
+                context.getString(R.string.sensors_manager),
                 context.getString(R.string.accuracy_changed, accuracy),
                 config,
             )
@@ -122,7 +111,7 @@ internal class SensorsManager private constructor(
                 if (sensor == null) {
                     notifyErrorListeners(
                         SensorNotAvailableException(
-                            context.getString(R.string.accelerometer_sensor_not_available)
+                            context.getString(R.string.sensor_not_available)
                         ),
                     )
                     return
@@ -137,17 +126,11 @@ internal class SensorsManager private constructor(
                 notifyErrorListeners(
                     FailToStartException(
                         message = context.getString(
-                            R.string.failed_to_start_accelerometer,
+                            R.string.failed_to_start_sensor,
                             e.message ?: ""
                         ), cause = e
                     ),
                 )
-//                delegatedLogger.e(
-//                    context.getString(R.string.accelerometer_manager),
-//                    context.getString(R.string.error_stopping_accelerometer),
-//                    config = config,
-//                    e
-//                )
             }
         }
     }
@@ -166,18 +149,12 @@ internal class SensorsManager private constructor(
                 notifyErrorListeners(
                     FailToStopException(
                         message = context.getString(
-                            R.string.failed_to_stop_accelerometer,
+                            R.string.failed_to_stop_sensor,
                             e.message ?: ""
                         ),
                         cause = e
                     )
                 )
-//                delegatedLogger.e(
-//                    context.getString(R.string.accelerometer_manager),
-//                    context.getString(R.string.error_stopping_accelerometer),
-//                    config = config,
-//                    e
-//                )
             }
         }
     }

@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.dokka)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
+    id("maven-publish")
 }
 
 android {
@@ -57,6 +58,19 @@ dependencies {
     // testImplementation(libs.konsist)
     testImplementation(libs.konsist)
 
+}
+
+afterEvaluate {
+    publishing {
+        publications {
+            create<MavenPublication>("release") {
+                from(components["release"])
+                groupId = "com.github.adhamkhwaldeh"
+                artifactId = "userBehaviorSDK"
+                version = "1.0.0"
+            }
+        }
+    }
 }
 
 dokka {

@@ -15,13 +15,13 @@ class SensorConfig private constructor(
 ) : BaseSDKOptions(isEnabled, isDebugMode, isLoggingEnabled, overridable, logLevel) {
 
     /**
-     * The Builder for creating AccelerometerConfig instances.
+     * The Builder for creating SensorConfig instances.
      */
     class Builder : BaseBuilder<Builder, SensorConfig>() {
         private var sensorDelay: Int = 1000 // Default value for this specific config
 
         /**
-         * Sets the sensor delay for the accelerometer.
+         * Sets the sensor delay for the sensor.
          */
         fun setSensorDelay(delay: Int) = apply {
             this.sensorDelay = delay

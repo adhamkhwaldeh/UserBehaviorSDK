@@ -6,8 +6,6 @@ import android.hardware.Sensor
 import android.view.View
 import com.github.adhamkhwaldeh.commonsdk.models.ManagerKey
 
-object ManagerAccelerometerKey : ManagerKey
-
 //#region Touch Keys
 sealed interface ManagerTouchKey : ManagerKey
 data class ManagerActivityKey(val activity: Activity) : ManagerTouchKey

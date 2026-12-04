@@ -13,7 +13,7 @@ class TouchConfig private constructor(
 ) : BaseSDKOptions(isEnabled, isDebugMode, isLoggingEnabled, overridable, logLevel) {
 
     /**
-     * The Builder for creating AccelerometerConfig instances.
+     * The Builder for creating TouchConfig instances.
      */
     class Builder : BaseBuilder<Builder, TouchConfig>() {
         /**

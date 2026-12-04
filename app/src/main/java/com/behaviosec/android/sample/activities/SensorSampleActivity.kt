@@ -6,18 +6,14 @@ import androidx.appcompat.app.AppCompatActivity
 import com.behaviosec.android.sample.databinding.ActivitySensorSampleBinding
 import com.behaviosec.android.sample.helpers.toMessage
 import com.github.adhamkhwaldeh.userBehaviorSDK.UserBehaviorCoreSDK
-import com.github.adhamkhwaldeh.userBehaviorSDK.config.AccelerometerConfig
 import com.github.adhamkhwaldeh.commonsdk.exceptions.BaseSDKException
-import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.AccelerometerListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.SensorListener
-import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.AccelerometerErrorListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.SensorErrorListener
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.AccelerometerEventModel
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.AccuracyChangedModel
+import com.github.adhamkhwaldeh.userBehaviorSDK.models.ManagerAccelerometerSensorKey
+import com.github.adhamkhwaldeh.userBehaviorSDK.models.SensorEventModel
+import com.github.adhamkhwaldeh.userBehaviorSDK.models.SensorAccuracyChangedModel
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.ManagerGyroscopeKey
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.ManagerMagnetometerKey
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.SensorAccuracyChangedModel
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.SensorEventModel
 import org.koin.android.ext.android.get
 
 class SensorSampleActivity : AppCompatActivity() {
@@ -31,7 +27,7 @@ class SensorSampleActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
 
-        setupAccelerometerManager()
+        setupAccelerometer()
         setupGyroscopeManager()
         setupMagnetometerManager()
 
@@ -40,22 +36,22 @@ class SensorSampleActivity : AppCompatActivity() {
         binding.stopAllButton.setOnClickListener { userBehaviorCoreSDK.stopAll() }
     }
 
-    private fun setupAccelerometerManager() {
+    private fun setupAccelerometer() {
         val accelerometerManager =
-            userBehaviorCoreSDK.getAccelerometerManager()
+            userBehaviorCoreSDK.fetchOrCreateSensorManager(ManagerAccelerometerSensorKey)
         accelerometerManager.setLoggingEnabled(true)
 
-        accelerometerManager.addListener(object : AccelerometerListener {
-            override fun onSensorChanged(model: AccelerometerEventModel) {
+        accelerometerManager.addListener(object : SensorListener {
+            override fun onSensorChanged(model: SensorEventModel) {
                 binding.accelerometerData.text = model.toMessage()
             }
 
-            override fun onAccuracyChanged(model: AccuracyChangedModel) {
+            override fun onAccuracyChanged(model: SensorAccuracyChangedModel) {
                 /* Optional: Handle accuracy */
             }
         })
 
-        accelerometerManager.addErrorListener(object : AccelerometerErrorListener {
+        accelerometerManager.addErrorListener(object : SensorErrorListener {
             override fun onError(error: BaseSDKException) {
                 binding.accelerometerData.text = error.toMessage()
                 Log.e("SensorSample", error.toMessage())

@@ -5,7 +5,7 @@
 
 Coroutine / Flow usage example (in Compose or Activity):
 
-This guide shows how to integrate and use the UserBehavior SDK that is included in this repository. It reflects the public APIs and sample code used in the project (for example `UserBehaviorCoreSDK`, manager APIs like `getAccelerometerManager(...)`, `fetchOrCreateActivityTouchManager(...)`, the Compose provider `ProvideUserBehaviorSDK`, and the sample ViewModels `LiveDataViewModel` and `CoroutineViewModel`).
+This guide shows how to integrate and use the UserBehavior SDK that is included in this repository. It reflects the public APIs and sample code used in the project (for example `UserBehaviorCoreSDK`, manager APIs like `fetchOrCreateSensorManager(...)`, `fetchOrCreateActivityTouchManager(...)`, the Compose provider `ProvideUserBehaviorSDK`, and the sample ViewModels `LiveDataViewModel` and `CoroutineViewModel`).
 
 - Project structure pointers:
 class ComposeSampleActivity : ComponentActivity() {
@@ -35,10 +35,10 @@ The sample `ComposeSampleScreen` mirrors the XML sample layout (`activity_xml_sa
 - Start a manager and add listeners:
 - Android project with Kotlin support.
 ```kotlin
-val accel = sdk.getAccelerometerManager(AccelerometerConfig())
-accel.addListener(object : AccelerometerListener {
-    override fun onSensorChanged(m: AccelerometerEventModel) { /* handle */ }
-    override fun onAccuracyChanged(m: AccuracyChangedModel) { /* handle */ }
+val accel = sdk.fetchOrCreateSensorManager(ManagerAccelerometerSensorKey, SensorConfig.Builder().build())
+accel.addListener(object : SensorListener {
+    override fun onSensorChanged(model: SensorEventModel) { /* handle */ }
+    override fun onAccuracyChanged(model: SensorAccuracyChangedModel) { /* handle */ }
 })
 accel.start()
 ```
@@ -101,11 +101,11 @@ Notes:
 The SDK exposes manager factories and configuration classes. The samples use these APIs:
 
 - Configuration objects
-  - `AccelerometerConfig`
+  - `SensorConfig`
   - `TouchConfig`
 
 - Manager accessors (examples)
-  - `userBehaviorCoreSDK.getAccelerometerManager(AccelerometerConfig()) : IAccelerometerManager`
+  - `userBehaviorCoreSDK.fetchOrCreateSensorManager(ManagerAccelerometerSensorKey, SensorConfig.Builder().build()) : ISensorsManager`
   - `userBehaviorCoreSDK.fetchOrCreateActivityTouchManager(activity, TouchConfig()) : ITouchManager`
   - `userBehaviorCoreSDK.createTouchManager(TouchConfig()) : ITouchManager` (context/global manager)
 
@@ -115,7 +115,7 @@ The SDK exposes manager factories and configuration classes. The samples use the
   - `.addErrorListener(listener)` — add manager error listener
 
 - Example callback interfaces (implement these to receive events)
-  - `AccelerometerListener` — `onSensorChanged(AccelerometerEventModel)`, `onAccuracyChanged(AccuracyChangedModel)`
+  - `SensorListener` — `onSensorChanged(SensorEventModel)`, `onAccuracyChanged(SensorAccuracyChangedModel)`
   - `TouchListener` — `dispatchTouchEvent(MotionEventModel) : Boolean`
   - Error listeners that receive `BaseSDKException`
 

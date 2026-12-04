@@ -6,6 +6,6 @@ import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.SensorListen
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.SensorErrorListener
 
 /**
- * Interface for the Sensor Manager, responsible for collecting gyroscope sensor data.
+ * Interface for the Sensor Manager, responsible for collecting data from the selected sensor.
  */
 interface ISensorsManager : BaseManager<SensorListener, SensorErrorListener, SensorConfig>

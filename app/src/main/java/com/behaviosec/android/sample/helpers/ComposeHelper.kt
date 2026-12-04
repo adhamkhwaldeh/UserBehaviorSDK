@@ -10,15 +10,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import com.github.adhamkhwaldeh.commonsdk.exceptions.BaseSDKException
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.MotionEventModel
-import com.github.adhamkhwaldeh.userBehaviorSDKKtx.AccelerometerResult
+import com.github.adhamkhwaldeh.userBehaviorSDKKtx.SensorsResult
 
-fun formatAccelerometerResult(result: Result<AccelerometerResult>?): Pair<String, Color> {
+fun formatSensorsResult(result: Result<SensorsResult>?): Pair<String, Color> {
     if (result == null) return "ACC: Idle" to Color.Black
     return result.fold(
         onSuccess = {
             when (it) {
-                is AccelerometerResult.SensorChanged -> it.model.toMessage() to Color.Black
-                is AccelerometerResult.AccuracyChanged -> it.model.toMessage() to Color.DarkGray
+                is SensorsResult.SensorChanged -> it.model.toMessage() to Color.Black
+                is SensorsResult.AccuracyChanged -> it.model.toMessage() to Color.DarkGray
             }
         },
         onFailure = {

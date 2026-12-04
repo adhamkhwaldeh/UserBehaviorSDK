@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.compose.compiler)
+    id("maven-publish")
 }
 
 android {
@@ -58,3 +59,17 @@ dependencies {
     implementation(project(":UserBehaviorSDK"))
     implementation(project(":UserBehaviorSDK-ktx"))
 }
+
+afterEvaluate {
+    publishing {
+        publications {
+            create<MavenPublication>("release") {
+                from(components["release"])
+                groupId = "com.github.adhamkhwaldeh"
+                artifactId = "userBehaviorSDKCompose"
+                version = "1.0.0"
+            }
+        }
+    }
+}
+

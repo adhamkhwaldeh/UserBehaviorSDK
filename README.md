@@ -40,16 +40,16 @@ while allowing flexible implementations internally:
       hides the details of the concrete manager implementations and wiring.
 
 - Contracts / Interfaces ("Contractor")
-    - Managers are exposed via well-defined interfaces (for example `IAccelerometerManager`,
+    - Managers are exposed via well-defined interfaces (for example `ISensorsManager`,
       `ITouchManager`) instead of concrete classes. This contract-based approach prevents leaking
       internal implementation details and makes it easy to replace or mock managers in tests.
-    - Factory methods on the facade (`getAccelerometerManager(...)`,
+    - Factory methods on the facade (`fetchOrCreateSensorManager(...)`,
       `fetchOrCreateActivityTouchManager(...)`) return the contract types rather than concrete
       implementations.
 
 - Builder Pattern
     - Configuration objects and user-like entities use builder-style APIs (for example
-      `AccelerometerConfig`, `TouchConfig`, or a potential `UserBuilder`) so callers can fluently
+      `SensorConfig`, `TouchConfig`, or a potential `UserBuilder`) so callers can fluently
       construct complex options without many overloaded constructors. Builders make configuration
       explicit and easier to extend.
 
@@ -344,23 +344,25 @@ Common patterns:
 - Obtain `UserBehaviorCoreSDK` from DI: `val sdk: UserBehaviorCoreSDK by lazy { get() }` (Koin) or
   inject via your DI framework.
 - Create managers:
-    - `sdk.getAccelerometerManager()`
+    - `sdk.fetchOrCreateSensorManager(ManagerAccelerometerSensorKey)`
     - `sdk.fetchOrCreateActivityTouchManager(activity)`
     - `sdk.createTouchManager()`
 - Configure managers, add listeners and error listeners, then call `start()` / `stop()`.
 
 Example usage:
 
-#### Legacy Listener-Based (Java/Kotlin)
+#### Listener-Based (Java/Kotlin)
 
 ```kotlin
-val accel = sdk.getAccelerometerManager()
+val accel = sdk.fetchOrCreateSensorManager(ManagerAccelerometerSensorKey)
 accel.setLoggingEnabled(true)
-accel.addListener(object : AccelerometerListener {
-    override fun onSensorChanged(e: AccelerometerEventModel) { /* handle */ }
-    override fun onAccuracyChanged(a: AccuracyChangedModel) { /* handle */ }
+accel.addListener(object : SensorListener {
+    override fun onSensorChanged(model: SensorEventModel) { /* handle */ }
+    override fun onAccuracyChanged(model: SensorAccuracyChangedModel) { /* handle */ }
 })
-accel.addErrorListener { /* handle BaseSDKException */ }
+accel.addErrorListener(object : SensorErrorListener {
+    override fun onError(error: BaseSDKException) { /* handle */ }
+})
 accel.start()
 ```
 
@@ -371,13 +373,13 @@ For modern Kotlin applications, use the `-ktx` extensions to collect data via `F
 ```kotlin
 // In a CoroutineScope (e.g., a ViewModel)
 viewModelScope.launch {
-    val accelManager = sdk.getAccelerometerManager()
+    val accelManager = sdk.fetchOrCreateSensorManager(ManagerAccelerometerSensorKey)
     accelManager.start()
 
     // The flow emits a Result, making error handling seamless
-    accelManager.accelerometerResultFlow().collect { result ->
+    accelManager.sensorResultFlow().collect { result ->
         result.onSuccess { event ->
-            // Handle AccelerometerResult.SensorChanged or .AccuracyChanged
+            // Handle SensorsResult.SensorChanged or .AccuracyChanged
         }.onFailure { error ->
             // Handle exceptions
         }
@@ -392,7 +394,7 @@ viewModelScope.launch {
 The `UserBehaviorCoreSDK` provides global methods to control all registered managers at once, as well as observe global events.
 
 - **Global Actions**:
-  - `sdk.startAll()`: Starts all managers.
+  - `sdk.startAll()`: Starts all registered managers.
   - `sdk.stopAll()`: Stops all managers.
   - `sdk.pauseAll()`: Pauses all managers.
   - `sdk.resumeAll()`: Resumes all managers.
@@ -410,7 +412,7 @@ This is useful for managing data collection based on application lifecycle event
 
 Configuration objects included in the SDK:
 
-- `AccelerometerConfig` — configuration for accelerometer manager (sampling rates, filters, etc.).
+- `SensorConfig` — configuration for sensor managers.
 - `TouchConfig` — configuration for touch managers (debounce, view tracking options, etc.).
 
 Each manager is initialized with a **default configuration**. You can override this default for specific instances by passing a custom config object when you fetch or create a manager.
@@ -419,13 +421,13 @@ Each manager is initialized with a **default configuration**. You can override t
 
 ```kotlin
 // 1. Get a manager using the default, built-in configuration
-val defaultManager = sdk.getAccelerometerManager()
+val defaultManager = sdk.fetchOrCreateSensorManager(ManagerAccelerometerSensorKey)
 
 // 2. Create a custom configuration for a specific screen
-val customConfig = AccelerometerConfig.Builder().setDebugMode(true).setLoggingEnabled(true).build()
+val customConfig = SensorConfig.Builder().setDebugMode(true).setLoggingEnabled(true).build()
 
 // 3. Get a new or existing manager instance with the custom config applied
-val customManager = sdk.getAccelerometerManager(customConfig)
+val customManager = sdk.fetchOrCreateSensorManager(ManagerAccelerometerSensorKey, customConfig)
 ```
 
 This pattern allows you to set a general behavior for your app while fine-tuning data collection for specific features or screens as needed.
@@ -445,18 +447,15 @@ The `userBehaviorSDK-Compose` module provides composable functions to make SDK i
 **Example: Displaying Accelerometer Data in a Composable**
 
 ```kotlin
+@OptIn(ExperimentalUserBehaviorSDKComposeApi::class)
 @Composable
 fun MySensorScreen() {
     // 1. This hook remembers the manager and handles its lifecycle (start/stop).
-    val accelerometerManager = rememberAccelerometerManager()
+    val accelerometerManager = rememberSensorManager(ManagerAccelerometerSensorKey)
 
-    // 2. Collect the data flow and convert it into a State object.
-    val accelerometerData by accelerometerManager
-        .accelerometerResultFlow()
-        .collectAsState(initial = null)
-
-    // 3. Display the data. The Text will automatically update.
-    Text(text = "Accelerometer: ${accelerometerData?.toMessage() ?: "Idle"}")
+    val result by accelerometerManager.sensorResultFlow().collectAsState(initial = null)
+    val reading = (result?.getOrNull() as? SensorsResult.SensorChanged)?.model?.event
+    Text(text = "Accelerometer: " + (reading?.values?.joinToString() ?: "Idle"))
 }
 
 // Don't forget to provide the SDK instance at the root of your Compose hierarchy.
@@ -526,9 +525,9 @@ This README is a quick integration reference. For API details consult the public
 Primary entry points
 
 - `UserBehaviorCoreSDK` — main SDK instance and manager factory methods.
-- Manager interfaces: `IAccelerometerManager`, `ITouchManager`, etc.
-- Listener interfaces and models: `AccelerometerListener`, `TouchListener`,
-  `AccelerometerEventModel`, `MotionEventModel`, `ManagerErrorModel`.
+- Manager interfaces: `ISensorsManager`, `ITouchManager`, etc.
+- Listener interfaces and models: `SensorListener`, `TouchListener`,
+  `SensorEventModel`, `MotionEventModel`, `ManagerErrorModel`.
 
 ---
 

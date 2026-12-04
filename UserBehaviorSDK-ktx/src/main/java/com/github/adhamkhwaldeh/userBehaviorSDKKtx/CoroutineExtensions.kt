@@ -3,18 +3,13 @@ package com.github.adhamkhwaldeh.userBehaviorSDKKtx
 
 import com.github.adhamkhwaldeh.commonsdk.exceptions.BaseSDKException
 import com.github.adhamkhwaldeh.userBehaviorSDK.UserBehaviorCoreSDK
-import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.AccelerometerListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.SensorListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.TouchListener
-import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.AccelerometerErrorListener
 import com.github.adhamkhwaldeh.commonsdk.listeners.errors.ErrorListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.SensorErrorListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.TouchErrorListener
-import com.github.adhamkhwaldeh.userBehaviorSDK.managers.accelerometer.IAccelerometerManager
 import com.github.adhamkhwaldeh.userBehaviorSDK.managers.sensors.ISensorsManager
 import com.github.adhamkhwaldeh.userBehaviorSDK.managers.touchs.ITouchManager
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.AccelerometerEventModel
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.AccuracyChangedModel
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.MotionEventModel
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.SensorAccuracyChangedModel
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.SensorEventModel
@@ -45,53 +40,6 @@ fun ITouchManager.touchEvents(): Flow<MotionEventModel> = callbackFlow {
  */
 fun ITouchManager.errors(): Flow<BaseSDKException> = callbackFlow {
     val listener = object : TouchErrorListener {
-        override fun onError(error: BaseSDKException) {
-            trySend(error)
-        }
-    }
-    addErrorListener(listener)
-    awaitClose { removeErrorListener(listener) }
-}
-//#endregion
-
-//#region AccelerometerManager
-/**
- * Creates a Flow that emits accelerometer sensor data changes.
- */
-fun IAccelerometerManager.sensorChangedEvents(): Flow<AccelerometerEventModel> = callbackFlow {
-    val listener = object : AccelerometerListener {
-        override fun onSensorChanged(model: AccelerometerEventModel) {
-            trySend(model)
-        }
-
-        override fun onAccuracyChanged(model: AccuracyChangedModel) { /* Do Nothing */
-        }
-    }
-    addListener(listener)
-    awaitClose { removeListener(listener) }
-}
-
-/**
- * Creates a Flow that emits accelerometer accuracy changes.
- */
-fun IAccelerometerManager.accuracyChangedEvents(): Flow<AccuracyChangedModel> = callbackFlow {
-    val listener = object : AccelerometerListener {
-        override fun onSensorChanged(model: AccelerometerEventModel) { /* Do Nothing */
-        }
-
-        override fun onAccuracyChanged(model: AccuracyChangedModel) {
-            trySend(model)
-        }
-    }
-    addListener(listener)
-    awaitClose { removeListener(listener) }
-}
-
-/**
- * Creates a Flow that emits errors from a `IAccelerometerManager`.
- */
-fun IAccelerometerManager.errors(): Flow<BaseSDKException> = callbackFlow {
-    val listener = object : AccelerometerErrorListener {
         override fun onError(error: BaseSDKException) {
             trySend(error)
         }

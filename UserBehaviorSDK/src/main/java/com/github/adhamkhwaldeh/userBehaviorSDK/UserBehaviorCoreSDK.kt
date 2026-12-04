@@ -11,22 +11,18 @@ import com.github.adhamkhwaldeh.commonsdk.listeners.errors.ErrorListener
 import com.github.adhamkhwaldeh.commonsdk.managers.BaseManager
 import com.github.adhamkhwaldeh.commonsdk.models.ManagerKey
 import com.github.adhamkhwaldeh.commonsdk.sdks.BaseSDKImpl
-import com.github.adhamkhwaldeh.userBehaviorSDK.config.AccelerometerConfig
 import com.github.adhamkhwaldeh.userBehaviorSDK.config.SensorConfig
 import com.github.adhamkhwaldeh.userBehaviorSDK.config.TouchConfig
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.UserBehaviorSDKStatusListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.SensorListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.TouchListener
-import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.AccelerometerErrorListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.SensorErrorListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.TouchErrorListener
-import com.github.adhamkhwaldeh.userBehaviorSDK.managers.accelerometer.AccelerometerManager
-import com.github.adhamkhwaldeh.userBehaviorSDK.managers.accelerometer.IAccelerometerManager
 import com.github.adhamkhwaldeh.userBehaviorSDK.managers.sensors.ISensorsManager
 import com.github.adhamkhwaldeh.userBehaviorSDK.managers.sensors.SensorsManager
 import com.github.adhamkhwaldeh.userBehaviorSDK.managers.touchs.ITouchManager
 import com.github.adhamkhwaldeh.userBehaviorSDK.managers.touchs.TouchManager
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.ManagerAccelerometerKey
+import com.github.adhamkhwaldeh.userBehaviorSDK.models.ManagerAccelerometerSensorKey
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.ManagerActivityKey
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.ManagerApplicationKey
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.ManagerSensorKey
@@ -92,26 +88,9 @@ class UserBehaviorCoreSDK private constructor(
 
     private val globalSensorsListeners = CopyOnWriteArrayList<SensorListener>()
 
-
-    private val accelerometerManager by lazy {
-        AccelerometerManager.create(
-            context.applicationContext,
-            HelpersRepository(),
-            logger = logger,
-            config = AccelerometerConfig.Builder().fromConfig(sdkConfig).build()
-        )
-    }
-
     init {
-        behaviorManagers[ManagerAccelerometerKey] = accelerometerManager
-
-        // Add a forwarding listener to pass errors to the global listeners
-        accelerometerManager.addErrorListener(object : AccelerometerErrorListener {
-            override fun onError(error: BaseSDKException) {
-                notifyGlobalErrorListeners(error)
-//                globalErrorListeners.forEach { it.onError(error) }
-            }
-        })
+        // Register the default accelerometer for startAll().
+        fetchOrCreateSensorManager(ManagerAccelerometerSensorKey)
     }
 
     //#region SDK-level Actions
@@ -216,58 +195,58 @@ class UserBehaviorCoreSDK private constructor(
 
     //#endregion
 
-    //#region Accelerometer Manager
-
-    @Deprecated(
-        "This method is deprecated. Use fetchOrCreateSensorManager instead.",
-        ReplaceWith("fetchOrCreateSensorManager(ManagerAccelerometerSensorKey, config)")
-    )
-    @JvmOverloads
-    fun getAccelerometerManager(config: AccelerometerConfig? = null): IAccelerometerManager {
-        if (config != null) {
-//            accelerometerManager.config = config
-            accelerometerManager.updateConfig(config)
-        }
-        // Ensure the manager is in the map if it was somehow removed.
-        if (!behaviorManagers.containsKey(ManagerAccelerometerKey)) {
-            behaviorManagers[ManagerAccelerometerKey] = accelerometerManager
-        }
-        return accelerometerManager
-    }
-    //#endregion
-
     //#region Touch Managers
     private fun fetchOrCreateTouchManager(
         managerTouchKey: ManagerTouchKey,
         config: TouchConfig? = null
     ): ITouchManager {
-        val existingManager = behaviorManagers[managerTouchKey]
-        if (existingManager != null) {
-            @Suppress("UNCHECKED_CAST")
-            // This cast is safe because the public-facing methods ensure we only fetch a manager
-            // created by this method, which has a known type.
-            val readManager = existingManager as ITouchManager
+
+        return getOrCreateManager(managerTouchKey) {
+            TouchManager.Builder(
+                logger = logger,
+                config = config ?: TouchConfig.Builder().fromConfig(sdkConfig).build()
+            ).forManagerKey(managerTouchKey)
+                .build()
+        }.also { manager ->
             if (config != null) {
-                readManager.updateConfig(config)
+                manager.updateConfig(config)
             }
-            return readManager
+            manager.addErrorListener(object : TouchErrorListener {
+                override fun onError(error: BaseSDKException) {
+                    notifyGlobalErrorListeners(error)
+//                globalErrorListeners.forEach { it.onError(error) }
+                }
+            })
+            behaviorManagers[managerTouchKey] = manager
         }
 
-        val manager = TouchManager.Builder(
-            logger = logger,
-            config = config ?: TouchConfig.Builder().fromConfig(sdkConfig).build()
-        ).forManagerKey(managerTouchKey)
-            .build()
+//        val existingManager = behaviorManagers[managerTouchKey]
+//        if (existingManager != null) {
+//            @Suppress("UNCHECKED_CAST")
+//            // This cast is safe because the public-facing methods ensure we only fetch a manager
+//            // created by this method, which has a known type.
+//            val readManager = existingManager as ITouchManager
+//            if (config != null) {
+//                readManager.updateConfig(config)
+//            }
+//            return readManager
+//        }
+//
+//        val manager = TouchManager.Builder(
+//            logger = logger,
+//            config = config ?: TouchConfig.Builder().fromConfig(sdkConfig).build()
+//        ).forManagerKey(managerTouchKey)
+//            .build()
         // Add a forwarding listener to pass errors to the global listeners
-        manager.addErrorListener(object : TouchErrorListener {
-            override fun onError(error: BaseSDKException) {
-                notifyGlobalErrorListeners(error)
-//                globalErrorListeners.forEach { it.onError(error) }
-            }
-        })
-
-        behaviorManagers[managerTouchKey] = manager
-        return manager
+//        manager.addErrorListener(object : TouchErrorListener {
+//            override fun onError(error: BaseSDKException) {
+//                notifyGlobalErrorListeners(error)
+////                globalErrorListeners.forEach { it.onError(error) }
+//            }
+//        })
+//
+//        behaviorManagers[managerTouchKey] = manager
+//        return manager
     }
 
 
@@ -322,19 +301,8 @@ class UserBehaviorCoreSDK private constructor(
         managerSensorKey: ManagerSensorKey,
         config: SensorConfig? = null
     ): ISensorsManager {
-        val existingManager = behaviorManagers[managerSensorKey]
-        if (existingManager != null) {
-            @Suppress("UNCHECKED_CAST")
-            // This cast is safe because the public-facing methods ensure we only fetch a manager
-            // created by this method, which has a known type.
-            val readManager = existingManager as ISensorsManager
-            if (config != null) {
-                readManager.updateConfig(config)
-            }
-            return readManager
-        }
 
-        val manager =
+        return getOrCreateManager(managerSensorKey) {
             SensorsManager.create(
                 context = context,
                 helpersRepository = HelpersRepository(),
@@ -342,31 +310,80 @@ class UserBehaviorCoreSDK private constructor(
                 logger = logger,
                 config = config ?: SensorConfig.Builder().fromConfig(sdkConfig).build()
             )
-
-        // Add a forwarding listener to pass errors to the global listeners
-        manager.addErrorListener(object : SensorErrorListener {
-            override fun onError(error: BaseSDKException) {
+        }.also { manager ->
+            if (config != null) {
+                manager.updateConfig(config)
+            }
+            // Add a forwarding listener to pass errors to the global listeners
+            manager.addErrorListener(object : SensorErrorListener {
+                override fun onError(error: BaseSDKException) {
 //                globalErrorListeners.forEach { it.onError(error) }
-                notifyGlobalErrorListeners(error)
-            }
-        })
+                    notifyGlobalErrorListeners(error)
+                }
+            })
 
-        // Add a forwarding listener to pass actions to the global listeners
-        manager.addListener(object : SensorListener {
+            // Add a forwarding listener to pass actions to the global listeners
+            manager.addListener(object : SensorListener {
 
-            override fun onSensorChanged(model: SensorEventModel) {
-                globalSensorsListeners.forEach { it.onSensorChanged(model) }
-                return super.onSensorChanged(model)
-            }
+                override fun onSensorChanged(model: SensorEventModel) {
+                    globalSensorsListeners.forEach { it.onSensorChanged(model) }
+                    return super.onSensorChanged(model)
+                }
 
-            override fun onAccuracyChanged(model: SensorAccuracyChangedModel) {
-                globalSensorsListeners.forEach { it.onAccuracyChanged(model) }
-                return super.onAccuracyChanged(model)
-            }
-        })
+                override fun onAccuracyChanged(model: SensorAccuracyChangedModel) {
+                    globalSensorsListeners.forEach { it.onAccuracyChanged(model) }
+                    return super.onAccuracyChanged(model)
+                }
+            })
 
-        behaviorManagers[managerSensorKey] = manager
-        return manager
+            behaviorManagers[managerSensorKey] = manager
+        }
+
+//        val existingManager = behaviorManagers[managerSensorKey]
+//        if (existingManager != null) {
+//            @Suppress("UNCHECKED_CAST")
+//            // This cast is safe because the public-facing methods ensure we only fetch a manager
+//            // created by this method, which has a known type.
+//            val readManager = existingManager as ISensorsManager
+//            if (config != null) {
+//                readManager.updateConfig(config)
+//            }
+//            return readManager
+//        }
+//
+//        val manager =
+//            SensorsManager.create(
+//                context = context,
+//                helpersRepository = HelpersRepository(),
+//                sensorType = managerSensorKey.sensorType,
+//                logger = logger,
+//                config = config ?: SensorConfig.Builder().fromConfig(sdkConfig).build()
+//            )
+//
+//        // Add a forwarding listener to pass errors to the global listeners
+//        manager.addErrorListener(object : SensorErrorListener {
+//            override fun onError(error: BaseSDKException) {
+////                globalErrorListeners.forEach { it.onError(error) }
+//                notifyGlobalErrorListeners(error)
+//            }
+//        })
+//
+//        // Add a forwarding listener to pass actions to the global listeners
+//        manager.addListener(object : SensorListener {
+//
+//            override fun onSensorChanged(model: SensorEventModel) {
+//                globalSensorsListeners.forEach { it.onSensorChanged(model) }
+//                return super.onSensorChanged(model)
+//            }
+//
+//            override fun onAccuracyChanged(model: SensorAccuracyChangedModel) {
+//                globalSensorsListeners.forEach { it.onAccuracyChanged(model) }
+//                return super.onAccuracyChanged(model)
+//            }
+//        })
+//
+//        behaviorManagers[managerSensorKey] = manager
+//        return manager
     }
     //#endregion
 

@@ -4,16 +4,16 @@ import android.app.Application
 import android.util.Log
 import com.behaviosec.android.sample.di.appModule
 import com.github.adhamkhwaldeh.userBehaviorSDK.UserBehaviorCoreSDK
-import com.github.adhamkhwaldeh.userBehaviorSDK.config.AccelerometerConfig
 import com.github.adhamkhwaldeh.userBehaviorSDK.config.TouchConfig
 import com.github.adhamkhwaldeh.commonsdk.exceptions.BaseSDKException
-import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.AccelerometerListener
+import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.SensorListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.callbacks.TouchListener
 import com.github.adhamkhwaldeh.userBehaviorSDK.listeners.errors.TouchErrorListener
-import com.github.adhamkhwaldeh.userBehaviorSDK.managers.accelerometer.IAccelerometerManager
+import com.github.adhamkhwaldeh.userBehaviorSDK.managers.sensors.ISensorsManager
 import com.github.adhamkhwaldeh.userBehaviorSDK.managers.touchs.ITouchManager
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.AccelerometerEventModel
-import com.github.adhamkhwaldeh.userBehaviorSDK.models.AccuracyChangedModel
+import com.github.adhamkhwaldeh.userBehaviorSDK.models.ManagerAccelerometerSensorKey
+import com.github.adhamkhwaldeh.userBehaviorSDK.models.SensorEventModel
+import com.github.adhamkhwaldeh.userBehaviorSDK.models.SensorAccuracyChangedModel
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.MotionEventModel
 import org.koin.android.ext.android.getKoin
 import org.koin.android.ext.koin.androidContext
@@ -36,22 +36,22 @@ class SampleApp : Application() {
         val userBehaviorCoreSDK: UserBehaviorCoreSDK =
             getKoin().get { parametersOf(this@SampleApp) }
 
-        //#region AccelerometerManager
-        val accelerometerManager: IAccelerometerManager =
-            userBehaviorCoreSDK.getAccelerometerManager()
+        //#region Accelerometer
+        val accelerometerManager: ISensorsManager =
+            userBehaviorCoreSDK.fetchOrCreateSensorManager(ManagerAccelerometerSensorKey)
 
         accelerometerManager.setDebugMode(true).setLoggingEnabled(true)
 //        accelerometerManager.start()
 
-        accelerometerManager.addListener(object : AccelerometerListener {
-            override fun onAccuracyChanged(model: AccuracyChangedModel) {
+        accelerometerManager.addListener(object : SensorListener {
+            override fun onAccuracyChanged(model: SensorAccuracyChangedModel) {
                 Log.d(
                     "SampleApp Accuracy changed:",
                     "Accuracy changed: " + model.accuracy + " at " + model.date
                 )
             }
 
-            override fun onSensorChanged(model: AccelerometerEventModel) {
+            override fun onSensorChanged(model: SensorEventModel) {
                 Log.d(
                     "SampleApp Sensor changed:",
                     "Sensor changed: " + model.event!!.values[0] + ", " + model.event!!.values[1] + ", " + model.event!!.values[2] + " at " + model.date

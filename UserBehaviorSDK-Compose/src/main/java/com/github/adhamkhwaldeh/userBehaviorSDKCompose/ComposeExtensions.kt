@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import com.github.adhamkhwaldeh.userBehaviorSDK.managers.accelerometer.IAccelerometerManager
 import com.github.adhamkhwaldeh.userBehaviorSDK.managers.sensors.ISensorsManager
 import com.github.adhamkhwaldeh.userBehaviorSDK.managers.touchs.ITouchManager
 import com.github.adhamkhwaldeh.userBehaviorSDK.models.ManagerSensorKey
@@ -86,42 +85,19 @@ fun Modifier.collectViewTouchEvents(
 }
 
 /**
- * A Composable function that remembers an `IAccelerometerManager` instance and binds its lifecycle
+ * A Composable function that remembers an `ISensorsManager` instance and binds its lifecycle
  * to the current composition.
  *
  * This function retrieves the SDK instance from `LocalUserBehaviorCoreSDK`.
  *
- * @return A remembered instance of `IAccelerometerManager`.
- */
-@ExperimentalUserBehaviorSDKComposeApi
-@Composable
-fun rememberAccelerometerManager(): IAccelerometerManager {
-    val sdk = LocalUserBehaviorCoreSDK.current
-    val manager = remember { sdk.getAccelerometerManager() }
-
-    DisposableEffect(manager) {
-        manager.start()
-        onDispose {
-            manager.stop()
-        }
-    }
-    return manager
-}
-
-
-/**
- * A Composable function that remembers an `IAccelerometerManager` instance and binds its lifecycle
- * to the current composition.
- *
- * This function retrieves the SDK instance from `LocalUserBehaviorCoreSDK`.
- *
- * @return A remembered instance of `IAccelerometerManager`.
+ * @param sensorType The sensor to track.
+ * @return A remembered instance of `ISensorsManager`.
  */
 @ExperimentalUserBehaviorSDKComposeApi
 @Composable
 fun rememberSensorManager(sensorType: ManagerSensorKey): ISensorsManager {
     val sdk = LocalUserBehaviorCoreSDK.current
-    val manager = remember { sdk.fetchOrCreateSensorManager(sensorType) }
+    val manager = remember(sdk, sensorType) { sdk.fetchOrCreateSensorManager(sensorType) }
 
     DisposableEffect(manager) {
         manager.start()
