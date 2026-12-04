@@ -82,6 +82,13 @@
                 android:layout_height="wrap_content"
                 android:text="Sensor Sample" />
 
+            <Button
+                android:id="@+id/android_permissions_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/android_permissions_showcase"
+                 />
+
         </LinearLayout>
     </ScrollView>
 

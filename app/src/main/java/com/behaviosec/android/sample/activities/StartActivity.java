@@ -4,6 +4,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 
 import com.behaviosec.android.sample.databinding.ActivityStartBinding;
 
@@ -47,6 +48,9 @@ public class StartActivity extends AppCompatActivity {
             startActivity(new Intent(this, SensorSampleActivity.class));
         });
 
+        binding.androidPermissionsButton.setOnClickListener(v ->
+                startActivity(new Intent(this, AndroidPermissionsActivity.class))
+        );
 
     }
 
