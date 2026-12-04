@@ -1,0 +1,113 @@
+package com.github.adhamkhwaldeh.androidPermissions.managers
+
+import android.content.Context
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Environment
+import com.github.adhamkhwaldeh.androidPermissions.exceptions.MissingManifestPermissionsException
+import com.github.adhamkhwaldeh.androidPermissions.models.AndroidPermission
+
+/** Checks and requests Android permissions for the consuming app. */
+interface IPermissionManager {
+    /** Checks an Android permission by name, such as a constant from `android.Manifest.permission`. */
+    fun hasPermission(permission: String): Boolean
+
+    /** Returns the permissions declared in the host app's installed manifest for this device. */
+    fun getDeclaredPermissionNames(): Set<String>
+
+    /** Resolves the platform permission names for this app and device. An empty list means unsupported. */
+    fun getPermissionNames(permission: AndroidPermission): List<String>
+
+    /** Pairs each input permission with its platform names in input order. */
+    fun getPermissionNames(
+        permissions: Iterable<AndroidPermission>,
+    ): List<Pair<AndroidPermission, List<String>>> =
+        permissions.map { it to getPermissionNames(it) }
+
+    /** Checks whether this permission is supported and all its platform permissions are granted. */
+    fun hasPermission(permission: AndroidPermission): Boolean {
+        val names = getPermissionNames(permission)
+        return names.isNotEmpty() && names.all { hasPermission(it) }
+    }
+
+    /** Pairs each input permission with its grant status in input order. */
+    fun hasPermissions(permissions: Iterable<AndroidPermission>): List<Pair<AndroidPermission, Boolean>> =
+        permissions.map { it to hasPermission(it) }
+
+    /** Returns true when every requested permission is granted, including for an empty list. */
+    fun hasAllPermissions(permissions: Iterable<AndroidPermission>): Boolean =
+        permissions.all { hasPermission(it) }
+
+    /** Requests one permission with the host's runtime permission launcher. */
+    @Throws(MissingManifestPermissionsException::class, IllegalArgumentException::class)
+    fun requestPermission(permission: AndroidPermission, launch: (Array<String>) -> Unit): Boolean =
+        requestPermissions(listOf(permission), launch)
+
+    /**
+     * Resolves and validates the distinct platform names before invoking [launch] once.
+     * Visual media requests include selected-media access on supported devices.
+     * Call from the main thread with a launcher registered by the host.
+     * @return true if the launcher was invoked, or false if there were no supported names.
+     * @throws MissingManifestPermissionsException if any name is missing from the host manifest.
+     * @throws IllegalArgumentException if selected-media access is requested on its own.
+     */
+    @Throws(MissingManifestPermissionsException::class, IllegalArgumentException::class)
+    fun requestPermissions(
+        permissions: Iterable<AndroidPermission>,
+        launch: (Array<String>) -> Unit,
+    ): Boolean {
+        val resolved = getPermissionNames(permissions)
+        val names = resolved.flatMapTo(linkedSetOf()) { (_, names) -> names }
+        if (names.isEmpty()) return false
+
+        val requestsVisualMedia = resolved.any { (permission, _) -> permission.kind.isVisualMedia }
+        val selectedMediaNames = getPermissionNames(AndroidPermission.AccessSelectedMedia)
+        require(requestsVisualMedia || names.none { it in selectedMediaNames }) {
+            "Request AccessSelectedMedia with AccessPhotos, AccessVideos, or AccessFile."
+        }
+        if (requestsVisualMedia) names.addAll(selectedMediaNames)
+
+        val missing = names - getDeclaredPermissionNames()
+        if (missing.isNotEmpty()) throw MissingManifestPermissionsException(missing.toList())
+
+        launch(names.toTypedArray())
+        return true
+    }
+
+    companion object {
+        /** Creates a checker scoped to the application. */
+        fun create(context: Context): IPermissionManager =
+            PermissionManager(context.applicationContext)
+    }
+}
+
+internal class PermissionManager(private val context: Context) : IPermissionManager {
+    override fun hasPermission(permission: String): Boolean =
+        context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+
+    override fun getDeclaredPermissionNames(): Set<String> {
+        @Suppress("DEPRECATION")
+        val packageInfo = context.packageManager.getPackageInfo(
+            context.packageName,
+            PackageManager.GET_PERMISSIONS,
+        )
+        val names = packageInfo.requestedPermissions.orEmpty()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return names.toSet()
+
+        val flags = packageInfo.requestedPermissionsFlags
+        return names.filterIndexed { index, _ ->
+            val permissionFlags = flags?.getOrNull(index) ?: 0
+            (permissionFlags and PackageInfo.REQUESTED_PERMISSION_IMPLICIT) == 0
+        }.toSet()
+    }
+
+    override fun getPermissionNames(permission: AndroidPermission): List<String> {
+        val targetSdk = context.applicationInfo.targetSdkVersion
+        val usesLegacyStorage = permission == AndroidPermission.AccessFile &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            targetSdk < Build.VERSION_CODES.R &&
+            Environment.isExternalStorageLegacy()
+        return permission.resolveNames(Build.VERSION.SDK_INT, targetSdk, usesLegacyStorage)
+    }
+}

@@ -1,6 +1,7 @@
 [versions]
 activityCompose = "1.12.2"
 agp = "8.13.2"
+androidLint = "31.13.2"
 commonsdk = "1.0.12"
 kotlin = "2.3.0"
 coreKtx = "1.17.0"
@@ -24,6 +25,7 @@ composeBom = "2025.12.01"
 lifecycleRuntimeCompose = "2.10.0"
 
 [libraries]
+android-lint-api = { module = "com.android.tools.lint:lint-api", version.ref = "androidLint" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
 androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }

@@ -7,6 +7,7 @@
 2. [Scalability & Integrations](#scalability--integrations)
 3. [Introduction](#introduction)
 4. [Modules](#modules)
+   - [Android permissions and file access](#android-permissions-and-file-access)
 5. [Prerequisites](#prerequisites)
 6. [Setup Instructions](#setup-instructions)
    - [Step 1: Install Dependencies](#step-1-install-dependencies)
@@ -98,9 +99,153 @@ This project is organized into several modules to promote separation of concerns
 | `UserBehaviorSDK`         | The core module containing the main SDK logic, managers, and configuration builders.                     |
 | `userBehaviorSDK-Ktx`     | Provides Kotlin Coroutine extensions (`Flow`) for collecting data from managers asynchronously.          |
 | `userBehaviorSDK-Compose` | Provides Jetpack Compose extensions (`remember...`, `Modifier.collect...`) for idiomatic UI integration. |
+| `AndroidPermissions`      | Extends `UserBehaviorSDK` with Android permission checks and access to user-selected files.              |
 | `app`                     | A sample application demonstrating how to use the SDK with both Views and Jetpack Compose.               |
 
 ---
+
+## Android permissions and file access
+
+Add `implementation(project(":AndroidPermissions"))` to the consuming module's Gradle dependencies.
+The library includes `UserBehaviorSDK` and provides Kotlin extensions on `UserBehaviorCoreSDK`.
+Each extension creates its manager on first use and reuses it for that SDK instance.
+
+`AndroidPermission` is a sealed class. Pass an item or a list of items to resolve the Android
+permission names for the device and the host app's target SDK. You can combine the items'
+stable flags for storage and recover the items with `AndroidPermission.fromMask(mask)`.
+
+```kotlin
+import com.github.adhamkhwaldeh.androidPermissions.getPermissionManager
+import com.github.adhamkhwaldeh.androidPermissions.models.AndroidPermission
+
+val permissions = sdk.getPermissionManager()
+val fileNames = permissions.getPermissionNames(AndroidPermission.AccessFile)
+val canAccessFiles = permissions.hasPermission(AndroidPermission.AccessFile)
+val media = listOf(AndroidPermission.AccessPhotos, AndroidPermission.AccessVideos)
+val namesByPermission = permissions.getPermissionNames(media)
+val grantsByPermission = permissions.hasPermissions(media)
+val hasAllMediaAccess = permissions.hasAllPermissions(media)
+```
+
+Both list methods return one pair per input item in input order. An unsupported permission
+returns an empty list of names and a grant status of `false`.
+
+`AccessFile` checks legacy external storage read and write permissions on API 24–28.
+On scoped-storage devices through API 32 it checks external storage read permission. On
+API 33 and above it checks both shared photo and video permissions for apps targeting API 33+
+and uses legacy read permission for older targets. Legacy-storage apps with an effective
+write permission can also resolve the write permission on API 29 and later. [Android shared media guide](https://developer.android.com/training/data-storage/shared/media)
+
+Use `AccessPhotos` or `AccessVideos` when you only need one media type. On Android 14 and higher,
+the request includes selected-media access for apps targeting API 33 or higher. Check
+`AccessSelectedMedia` separately from full access when processing the result.
+[Android selected photos guide](https://developer.android.com/about/versions/14/changes/partial-photo-video-access)
+
+The manager also supports direct permission names through `hasPermission(permissionName)`.
+
+### Requesting permissions
+
+In an AndroidX activity, register a `RequestMultiplePermissions` launcher during
+initialization. Pass it to the manager from a user action. The manager sends one batch of the
+platform permission names, and the launcher callback can read the updated grants. If a
+declaration is missing from the installed app manifest, the manager throws
+`MissingManifestPermissionsException` with the missing names and skips the launcher.
+
+Android Studio and Gradle lint report `SdkMissingManifestPermission` at calls that request
+permission items lint can resolve. The warning lists the missing declarations and the first
+affected API level for each one. The inspection uses the app variant's merged manifest.
+
+```kotlin
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import com.github.adhamkhwaldeh.androidPermissions.exceptions.MissingManifestPermissionsException
+import com.github.adhamkhwaldeh.androidPermissions.getPermissionManager
+import com.github.adhamkhwaldeh.androidPermissions.models.AndroidPermission
+
+// Activity members, with sdk provided by your app.
+private val permissions by lazy { sdk.getPermissionManager() }
+private val media = listOf(
+    AndroidPermission.AccessPhotos,
+    AndroidPermission.AccessVideos,
+    AndroidPermission.AccessSelectedMedia,
+)
+
+private val mediaLauncher =
+    registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        val grantsByPermission = permissions.hasPermissions(media)
+        // Update the UI using the full and selected-media grants.
+    }
+
+private fun requestMediaAccess() {
+    try {
+        permissions.requestPermissions(media) { names -> mediaLauncher.launch(names) }
+    } catch (error: MissingManifestPermissionsException) {
+        Toast.makeText(this, error.message, Toast.LENGTH_LONG).show()
+    }
+}
+```
+
+Use `requestPermission(item, launch)` for one item. Both methods return `false` when the
+list of platform names is empty and the launcher is skipped. Otherwise the return value
+confirms that the launcher was invoked. Read the actual grant in the launcher callback.
+When included explicitly in a request, `AccessSelectedMedia` must accompany at least one of
+`AccessPhotos`, `AccessVideos`, or `AccessFile`.
+
+For the media request above in an app targeting API 33 or higher, declare these permissions
+in the app's manifest. Apps that use the legacy write mapping for `AccessFile` should also
+declare `WRITE_EXTERNAL_STORAGE` for the devices where they use legacy storage.
+[Android runtime permissions guide](https://developer.android.com/training/permissions/requesting)
+
+```xml
+<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+<uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+<uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+```
+
+### Opening a document
+
+For files selected through the system picker, call `sdk.getFileAccessManager().hasReadPermission(uri)`
+with the document URI. This checks the URI grant. A provider can still fail to open a document
+that has moved or been deleted. If the grant is missing, let the user reopen the picker.
+
+In an AndroidX activity, register the result launcher before the activity starts, then launch it
+from a user action.
+
+```kotlin
+import androidx.activity.result.contract.ActivityResultContracts
+import com.github.adhamkhwaldeh.androidPermissions.getFileAccessManager
+import com.github.adhamkhwaldeh.androidPermissions.managers.IFileAccessManager
+import com.github.adhamkhwaldeh.androidPermissions.models.FileAccessResult
+
+// Optional extension shared by screens that open PDFs.
+fun IFileAccessManager.createOpenPdfIntent() = createOpenFileIntent("application/pdf")
+
+// Activity members, with sdk provided by your app.
+private val fileAccess by lazy { sdk.getFileAccessManager() }
+private val openFile = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+    when (val selection = fileAccess.parseOpenFileResult(result.resultCode, result.data)) {
+        is FileAccessResult.Selected -> {
+            // On a background thread, call fileAccess.openInputStream(selection.uri).use { ... }.
+        }
+        FileAccessResult.Cancelled -> Unit
+        FileAccessResult.InvalidResult -> {
+            // Show an error and let the user reopen the picker.
+        }
+    }
+}
+
+private fun choosePdf() {
+    openFile.launch(fileAccess.createOpenPdfIntent())
+}
+```
+
+The manager uses the Storage Access Framework on API 24 and higher and requires no storage
+permissions in the manifest. For access after a restart, call `persistReadAccess(selection.uri)`
+while the picker grant is active and save the URI after the call succeeds. Android can reject a
+persist request, and moved or deleted files may need to be picked again. On Android 11 and higher,
+the picker restricts access to `Android/data` and `Android/obb`. See the
+[Android document access guide](https://developer.android.com/training/data-storage/shared/documents-files).
 
 ## Prerequisites
 
