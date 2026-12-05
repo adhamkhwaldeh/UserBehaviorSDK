@@ -77,6 +77,8 @@ dependencies {
     implementation(project(":UserBehaviorSDK-ktx"))
     implementation(project(":UserBehaviorSDK-Compose"))
     implementation(project(":AndroidPermissions"))
+    implementation(project(":AndroidContact"))
+    implementation(project(":AndroidContact"))
 //    implementation(libs.userbehaviorsdk)
 
 }

@@ -1,4 +1,4 @@
 jdk:
   - openjdk17
 install:
-  - ./gradlew :UserBehaviorSDK:assembleRelease :UserBehaviorSDK:publishToMavenLocal :UserBehaviorSDK-ktx:assembleRelease :UserBehaviorSDK-ktx:publishToMavenLocal :UserBehaviorSDK-Compose:assembleRelease :UserBehaviorSDK-Compose:publishToMavenLocal :AndroidPermissions:assembleRelease :AndroidPermissions:publishToMavenLocal
+  - ./gradlew :UserBehaviorSDK:assembleRelease :UserBehaviorSDK:publishToMavenLocal :UserBehaviorSDK-ktx:assembleRelease :UserBehaviorSDK-ktx:publishToMavenLocal :UserBehaviorSDK-Compose:assembleRelease :UserBehaviorSDK-Compose:publishToMavenLocal :AndroidPermissions:assembleRelease :AndroidPermissions:publishToMavenLocal :AndroidContact:assembleRelease :AndroidContact:publishToMavenLocal :AndroidApplications:assembleRelease :AndroidApplications:publishToMavenLocal :AndroidFiles:assembleRelease :AndroidFiles:publishToMavenLocal

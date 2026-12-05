@@ -8,6 +8,7 @@
 3. [Introduction](#introduction)
 4. [Modules](#modules)
    - [Android permissions and file access](#android-permissions-and-file-access)
+   - [Android contacts](#android-contacts)
 5. [Prerequisites](#prerequisites)
 6. [Setup Instructions](#setup-instructions)
    - [Step 1: Install Dependencies](#step-1-install-dependencies)
@@ -100,9 +101,58 @@ This project is organized into several modules to promote separation of concerns
 | `userBehaviorSDK-Ktx`     | Provides Kotlin Coroutine extensions (`Flow`) for collecting data from managers asynchronously.          |
 | `userBehaviorSDK-Compose` | Provides Jetpack Compose extensions (`remember...`, `Modifier.collect...`) for idiomatic UI integration. |
 | `AndroidPermissions`      | Extends `UserBehaviorSDK` with Android permission checks and access to user-selected files.              |
+| `AndroidFiles`            | Lists directories and reads files from local storage and the Android document picker.                    |
+| `AndroidApplications`     | Extends `UserBehaviorSDK` with access to installed applications through Android's package manager.       |
+| `AndroidContact`          | Extends `UserBehaviorSDK` with read access to Android contacts.                                           |
 | `app`                     | A sample application demonstrating how to use the SDK with both Views and Jetpack Compose.               |
 
 ---
+
+## Installed applications
+
+Add `implementation(project(":AndroidApplications"))` to the consuming module's Gradle dependencies.
+Call `getInstalledApplications()` from a background thread to get a fresh list of `ApplicationInfo` objects for the current Android user, including visible system apps.
+
+```kotlin
+import com.github.adhamkhwaldeh.androidApplications.getApplicationsManager
+
+val installedApps = sdk.getApplicationsManager().getInstalledApplications()
+```
+
+On Android 11 and later, Android filters this list for apps targeting API 30 or higher. The host app can declare `<queries>` for specific packages. For eligible apps that need broad visibility, declare `<uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />` in the host app's manifest. See [Android package visibility](https://developer.android.com/training/package-visibility) and the [Google Play policy](https://support.google.com/googleplay/android-developer/answer/10158779).
+
+### Migrating from `ApplicationHelper.java`
+
+| Helper method | `IApplicationsManager` replacement |
+|----------------|------------------------------------|
+| `OpenApp` | `openApp(packageName)` |
+| `PropertiesApp` | `openAppDetails(packageName)` |
+| `PlayStoreApp` | `openPlayStore(packageName)` |
+| `UnInstallApp` | `requestUninstall(packageName)` |
+| `getAppFolder` | `getBackupDirectory()` or a writable directory supplied by the host app |
+| `getAPKFilename` | `getApkFilename(appName, versionName)` returns the full name including `.apk` |
+| `getOutputFilename` | `getBackupFile(directory, appName, versionName)` |
+| `BackupApp`, `copyFile` | `backupBaseApk(source, destination)` returns the copied file or throws `IOException` |
+| `getShareIntent` | `createApkShareIntent(file, fileProviderAuthority)` |
+
+```java
+import android.content.Intent;
+import com.github.adhamkhwaldeh.androidApplications.AndroidApplicationExtensionsKt;
+import com.github.adhamkhwaldeh.androidApplications.managers.IApplicationsManager;
+import java.io.File;
+
+IApplicationsManager apps = AndroidApplicationExtensionsKt.getApplicationsManager(sdk);
+// Run the APK copy on a background thread.
+File destination = apps.getBackupFile(
+    apps.getBackupDirectory(), appThing.getName(), appThing.getVersion());
+File backup = apps.backupBaseApk(new File(appThing.getSource()), destination);
+Intent share = apps.createApkShareIntent(backup, fileProviderAuthority);
+// From an Activity, launch the intent with Intent.createChooser(share, null).
+```
+
+`getBackupDirectory()` uses the host app's internal `filesDir/apk-backups` directory. To share from that directory, map it in the host's `FileProvider` paths with `<files-path name="apk_backups" path="apk-backups/" />` and pass the provider's authority. `backupBaseApk` copies the base APK only. Apps installed with splits may require those splits when reinstalled. [FileProvider documentation](https://developer.android.com/reference/androidx/core/content/FileProvider)
+
+The app actions return whether Android accepted the activity launch. `requestUninstall` starts the system confirmation flow. Declare `android.permission.REQUEST_DELETE_PACKAGES` in the host manifest when targeting Android 9 or later and using uninstall requests. [Android permission reference](https://developer.android.com/reference/android/Manifest.permission#REQUEST_DELETE_PACKAGES)
 
 ## Android permissions and file access
 
@@ -148,6 +198,12 @@ targeting API 33 or higher. Check
 [Android selected photos guide](https://developer.android.com/about/versions/14/changes/partial-photo-video-access)
 
 The manager also supports direct permission names through `hasPermission(permissionName)`.
+
+Use `permissions.hasPermission(AndroidPermission.DrawOverlays)` or `permissions.canDrawOverlays()`
+to check whether the app can draw on top of other apps.
+Declare `android.permission.SYSTEM_ALERT_WINDOW` in the host app's manifest and use Android's
+`Settings.ACTION_MANAGE_OVERLAY_PERMISSION` intent with a separate activity launcher to let the
+user grant access. Check the permission again when the app returns from Settings.
 
 For direct access, pass `AndroidPermission.WriteContacts`, `AndroidPermission.CallPhone`, or
 `AndroidPermission.Camera` to the same check and request methods. Declare the matching permission
@@ -269,6 +325,113 @@ while the picker grant is active and save the URI after the call succeeds. Andro
 persist request, and moved or deleted files may need to be picked again. On Android 11 and higher,
 the picker restricts access to `Android/data` and `Android/obb`. See the
 [Android document access guide](https://developer.android.com/training/data-storage/shared/documents-files).
+
+## Android files
+
+Add `implementation(project(":AndroidFiles"))` to the consuming module. The library registers
+one file manager per SDK instance and uses Apache Commons IO for directory traversal on API 26+
+and buffered streams on all supported Android versions.
+
+Use an app-accessible local directory, such as `context.filesDir`. List or open files on a
+background thread. Each entry includes its URI, name, directory status, and available size and
+modification time.
+
+```kotlin
+import com.github.adhamkhwaldeh.androidFiles.getFileManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+val files = sdk.getFileManager()
+val entries = withContext(Dispatchers.IO) {
+    files.listDirectory(context.filesDir, recursive = true)
+}
+val firstFile = entries.firstOrNull { !it.isDirectory }
+if (firstFile != null) {
+    val firstByte = withContext(Dispatchers.IO) {
+        files.openInputStream(firstFile.uri).use { it.read() }
+    }
+}
+```
+
+For shared storage, launch `files.createOpenDirectoryIntent()` from a user action with
+`ActivityResultContracts.StartActivityForResult()`. Pass the result code and intent to
+`files.parseOpenDirectoryResult(result.resultCode, result.data)`. For
+`FileAccessResult.Selected`, call `files.listDirectory(selection.uri)` on a background thread.
+Pass a returned directory URI to the same method to navigate into it, or pass a file URI to
+`openInputStream()`. To keep access after a restart, call `files.persistReadAccess(selection.uri)`
+with the picker URI and save it after the call succeeds. Android's folder picker grants access
+to the selected tree using the [Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files).
+
+### Migrating from FileDirHelper
+
+Use the same file manager from Java with `AndroidFileExtensionsKt.getFileManager(sdk)`.
+
+| FileDirHelper | AndroidFiles |
+| --- | --- |
+| `canListFiles`, `isReadable`, `parseFilePermission` | Use the same names with a `File`. |
+| `isWritable`, `isWritableNormalOrSaf`, `checkFolder` | Use `isWritable(File)` for local entries and `hasWritePermission(Uri)` for a picker grant. The provider determines which operations it supports. |
+| `folderSize`, `getSpaces` | Use `folderSize(File)` or pass a `LongConsumer` for cumulative progress. `getSpaces(File)` returns a `FileSpace` with named byte counts. These methods report I/O failures. |
+| `recursiveDelete`, `deleteFile`, `delete` | Use `recursiveDelete(File)` for a local tree, `delete(File)` for a file or empty directory, or `deleteDocument(Uri)` for a provider entry. |
+| `mkdir`, `mkfile`, `renameFolder` | Use `mkdir(File)`, `mkfile(File)`, or `rename(File, displayName)` locally. For picked documents use `createDocument` or `renameDocument`. Use `DocumentsContract.Document.MIME_TYPE_DIR` when creating a folder. |
+| `getInputStream`, `getOutputStream` | Use `openInputStream` and `openOutputStream` with a `File` or URI. Close the stream after use. |
+| `getDocumentFile` | Use `findDocument(treeUri, "folder", "file.txt")` for lookup. Use `createDocument` explicitly when you need to create an entry. |
+| `getStorageDirectories`, `getExtSdCardPathsForActivity`, `isOnExtSdCard`, `getMainDir` | Build shortcut items from `getStorageDirectories()` for app-specific storage and saved picker URIs for shared folders. Choose labels and icons in the app. |
+| `getUriFromFile`, `normalizeMediaPath`, `scanFile` | Use the picker URI for shared files or a host-configured `FileProvider` URI for local files shared with other apps. Call `scanFile(File, listener)` when a local media file should be indexed. |
+| `OpenFileThing`, `openUnknown`, `openWith` | Browse folders with `listDirectory`. For a file, pass its content URI to `createViewIntent` and launch it from the app. Supply a MIME type or wrap it with `Intent.createChooser` for your existing open-as UI. |
+
+For editing shared files, launch `createOpenDirectoryIntent(writable = true)`, then use the
+returned tree URI and its descendants. To keep write access across restarts, call
+`persistWriteAccess` while the grant is active and save the original tree URI.
+[Android document operations](https://developer.android.com/reference/android/provider/DocumentsContract)
+
+## Android contacts
+
+Add `implementation(project(":AndroidContact"))` to your Gradle dependencies and declare
+`READ_CONTACTS` in your app manifest.
+
+```xml
+<uses-permission android:name="android.permission.READ_CONTACTS" />
+```
+
+In an activity, request the permission using the Android runtime permission launcher. After
+the user grants it, call `loadContacts()` on a background thread. The manager returns a fresh
+list of contacts available to the app, including entries without a phone number or email address.
+Each entry includes its ID, lookup key, display name, phone numbers, email addresses, and
+contact thumbnail URI when available.
+
+```kotlin
+import com.github.adhamkhwaldeh.androidContact.getContactManager
+
+val contactManager = sdk.getContactManager()
+if (contactManager.hasReadPermission()) {
+    val contacts = withContext(Dispatchers.IO) { contactManager.loadContacts() }
+    // Use contacts here.
+}
+```
+
+`loadContacts()` throws `SecurityException` if access is denied or revoked and `IOException`
+if the provider returns no cursor. See the [Android Permissions sample] for a runtime permission flow.
+
+[Android Permissions sample]: app/src/main/java/com/behaviosec/android/sample/activities/AndroidPermissionsActivity.kt
+
+### Migrating from ContactHelper
+
+Java callers can use `AndroidContactExtensionsKt.getContactManager(sdk)` with an existing
+SDK instance or `IContactManager.create(context)` to use the manager directly.
+Keep passing the values from your existing contact model during migration.
+
+| Helper method | AndroidContact replacement |
+|---|---|
+| `Open(context, thing, view)` | `contacts.openContact(thing.getLookupKey(), view.getClipBounds())` |
+| `launchCall(context, thing)` | `contacts.launchCall(thing.getPhone())` |
+| `launchMessaging(context, thing)` | `contacts.launchMessaging(thing.getPhone())` |
+| `getDrawable(context, thing)` | `contacts.loadContactPhoto(thing.getIcon(), fallbackDrawable)` |
+
+The launch methods return whether Android accepted the activity request. Opening a contact
+allows Android to reuse the existing Contacts task. Direct calls require the app to declare
+and obtain the runtime `CALL_PHONE` grant. Messaging opens the SMS composer.
+For photos, supply the app's styled fallback drawable and run decoding on a background
+thread. With contacts loaded by the SDK, pass `contact.getPhotoThumbnailUri()`.
 
 ## Prerequisites
 

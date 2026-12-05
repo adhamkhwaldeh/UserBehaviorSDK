@@ -35,4 +35,14 @@
     <string name="permissions_document_unreadable">The selected document could not be opened.</string>
     <string name="permissions_document_picker_unavailable">No document picker is available.</string>
 
+    <string name="contacts_title">Contacts</string>
+    <string name="contacts_load">Load contacts</string>
+    <string name="contacts_loading">Loading contacts…</string>
+    <string name="contacts_permission_denied">Contact access was not granted.</string>
+    <string name="contacts_load_failed">Could not load contacts.</string>
+    <plurals name="contacts_loaded">
+        <item quantity="one">%d contact loaded</item>
+        <item quantity="other">%d contacts loaded</item>
+    </plurals>
+
 </resources>

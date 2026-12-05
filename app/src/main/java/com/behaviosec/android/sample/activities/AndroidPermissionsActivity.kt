@@ -1,5 +1,6 @@
 package com.behaviosec.android.sample.activities
 
+import android.Manifest.permission.READ_CONTACTS
 import android.content.ActivityNotFoundException
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.behaviosec.android.sample.R
+import com.github.adhamkhwaldeh.androidContact.getContactManager
 import com.github.adhamkhwaldeh.androidPermissions.exceptions.MissingManifestPermissionsException
 import com.github.adhamkhwaldeh.androidPermissions.getFileAccessManager
 import com.github.adhamkhwaldeh.androidPermissions.getPermissionManager
@@ -47,6 +49,7 @@ class AndroidPermissionsActivity : ComponentActivity() {
     private val sdk by lazy { get<UserBehaviorCoreSDK> { parametersOf(application) } }
     private val permissions by lazy { sdk.getPermissionManager() }
     private val fileAccess by lazy { sdk.getFileAccessManager() }
+    private val contacts by lazy { sdk.getContactManager() }
     private var grants by mutableStateOf<Map<AndroidPermission, Boolean>>(emptyMap())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -73,7 +76,31 @@ class AndroidPermissionsActivity : ComponentActivity() {
         var permissionError by rememberSaveable { mutableStateOf<String?>(null) }
         var documentStatus by rememberSaveable { mutableStateOf(R.string.permissions_document_prompt) }
         var checkingDocument by remember { mutableStateOf(false) }
+        var loadingContacts by remember { mutableStateOf(false) }
+        var contactsStatus by remember { mutableStateOf<String?>(null) }
         val scope = rememberCoroutineScope()
+        val loadContacts: () -> Unit = {
+            loadingContacts = true
+            contactsStatus = null
+            scope.launch {
+                try {
+                    val count = withContext(Dispatchers.IO) { contacts.loadContacts().size }
+                    contactsStatus = resources.getQuantityString(R.plurals.contacts_loaded, count, count)
+                } catch (_: SecurityException) {
+                    contactsStatus = getString(R.string.contacts_permission_denied)
+                } catch (_: IOException) {
+                    contactsStatus = getString(R.string.contacts_load_failed)
+                } finally {
+                    loadingContacts = false
+                }
+            }
+        }
+        val requestContacts = rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission(),
+        ) { granted ->
+            if (granted) loadContacts()
+            else contactsStatus = getString(R.string.contacts_permission_denied)
+        }
         val requestMedia = rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions(),
         ) { refreshGrants() }
@@ -166,6 +193,18 @@ class AndroidPermissionsActivity : ComponentActivity() {
                     },
                 ) {
                     Text(stringResource(R.string.permissions_document_choose))
+                }
+                HorizontalDivider()
+                Text(stringResource(R.string.contacts_title), style = MaterialTheme.typography.titleLarge)
+                contactsStatus?.let { Text(it) }
+                Button(
+                    enabled = !loadingContacts,
+                    onClick = {
+                        if (contacts.hasReadPermission()) loadContacts()
+                        else requestContacts.launch(READ_CONTACTS)
+                    },
+                ) {
+                    Text(stringResource(if (loadingContacts) R.string.contacts_loading else R.string.contacts_load))
                 }
             }
         }

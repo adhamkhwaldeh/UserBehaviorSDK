@@ -7,6 +7,7 @@ import static android.Manifest.permission.READ_MEDIA_AUDIO;
 import static android.Manifest.permission.READ_MEDIA_IMAGES;
 import static android.Manifest.permission.READ_MEDIA_VIDEO;
 import static android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED;
+import static android.Manifest.permission.SYSTEM_ALERT_WINDOW;
 import static android.Manifest.permission.WRITE_CONTACTS;
 import static android.Manifest.permission.WRITE_EXTERNAL_STORAGE;
 
@@ -28,7 +29,8 @@ public final class PermissionRules {
         AccessAudio,
         WriteContacts,
         CallPhone,
-        Camera;
+        Camera,
+        DrawOverlays;
 
         public boolean isVisualMedia() {
             return this == AccessFile || this == AccessPhotos || this == AccessVideos;
@@ -65,6 +67,8 @@ public final class PermissionRules {
                 return Collections.singletonList(CALL_PHONE);
             case Camera:
                 return Collections.singletonList(CAMERA);
+            case DrawOverlays:
+                return Collections.singletonList(SYSTEM_ALERT_WINDOW);
             default:
                 throw new AssertionError(kind);
         }

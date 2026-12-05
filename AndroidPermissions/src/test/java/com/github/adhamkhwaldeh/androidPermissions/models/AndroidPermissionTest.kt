@@ -7,6 +7,7 @@ import android.Manifest.permission.READ_MEDIA_AUDIO
 import android.Manifest.permission.READ_MEDIA_IMAGES
 import android.Manifest.permission.READ_MEDIA_VIDEO
 import android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+import android.Manifest.permission.SYSTEM_ALERT_WINDOW
 import android.Manifest.permission.WRITE_CONTACTS
 import android.Manifest.permission.WRITE_EXTERNAL_STORAGE
 import com.github.adhamkhwaldeh.androidPermissions.exceptions.MissingManifestPermissionsException
@@ -24,6 +25,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AndroidPermissionTest {
+    @Test
+    fun overlaysCanBeCheckedWithOtherPermissionsAndRequireSettingsToGrant() {
+        val overlay = AndroidPermission.DrawOverlays
+        val camera = AndroidPermission.Camera
+        val permissions = AndroidPermission.fromMask(camera.flag or overlay.flag)
+        val manager = permissionManager(34, declared = setOf(SYSTEM_ALERT_WINDOW, CAMERA), granted = setOf(SYSTEM_ALERT_WINDOW))
+
+        assertEquals(listOf(camera, overlay), permissions)
+        assertEquals(listOf(SYSTEM_ALERT_WINDOW), manager.getPermissionNames(overlay))
+        assertEquals(listOf(camera to false, overlay to true), manager.hasPermissions(permissions))
+        assertTrue(manager.canDrawOverlays())
+        assertThrows(IllegalArgumentException::class.java) {
+            manager.requestPermissions(permissions) { error("Unexpected runtime permission launch") }
+        }
+    }
+
     @Test
     fun contactsPhoneAndCameraResolveAndRequestTheirOwnPermissions() {
         val mask = (1L shl 5) or (1L shl 6) or (1L shl 7)

@@ -3,6 +3,7 @@ activityCompose = "1.12.2"
 agp = "8.13.2"
 androidLint = "31.13.2"
 commonsdk = "1.0.26"
+commonsIo = "2.22.0"
 kotlin = "2.3.0"
 coreKtx = "1.17.0"
 junit = "4.13.2"
@@ -32,6 +33,7 @@ androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 commonsdk = { module = "com.github.adhamkhwaldeh.WeatherSdk:CommonSDK", version.ref = "commonsdk" }
+commons-io = { module = "commons-io:commons-io", version.ref = "commonsIo" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }

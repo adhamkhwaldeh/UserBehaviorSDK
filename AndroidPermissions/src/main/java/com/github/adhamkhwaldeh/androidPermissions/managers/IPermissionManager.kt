@@ -1,10 +1,12 @@
 package com.github.adhamkhwaldeh.androidPermissions.managers
 
+import android.Manifest.permission.SYSTEM_ALERT_WINDOW
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
+import android.provider.Settings
 import com.github.adhamkhwaldeh.androidPermissions.exceptions.MissingManifestPermissionsException
 import com.github.adhamkhwaldeh.androidPermissions.models.AndroidPermission
 import com.github.adhamkhwaldeh.commonsdk.listeners.callbacks.CallbackListener
@@ -16,6 +18,9 @@ import com.github.adhamkhwaldeh.commonsdk.options.BaseSDKOptions
 interface IPermissionManager : BaseManager<CallbackListener, ErrorListener, BaseSDKOptions> {
     /** Checks an Android permission by name, such as a constant from `android.Manifest.permission`. */
     fun hasPermission(permission: String): Boolean
+
+    /** Checks whether the app can draw overlays on top of other apps. */
+    fun canDrawOverlays(): Boolean = hasPermission(SYSTEM_ALERT_WINDOW)
 
     /** Returns the permissions declared in the host app's installed manifest for this device. */
     fun getDeclaredPermissionNames(): Set<String>
@@ -58,7 +63,8 @@ interface IPermissionManager : BaseManager<CallbackListener, ErrorListener, Base
      * Call from the main thread with a launcher registered by the host.
      * @return true if the launcher was invoked, or false if there were no supported names.
      * @throws MissingManifestPermissionsException if any name is missing from the host manifest.
-     * @throws IllegalArgumentException if selected-media access is requested on its own.
+     * @throws IllegalArgumentException if selected-media access is requested on its own or
+     * if overlay access is included. Request overlay access through Android Settings.
      */
     @Throws(MissingManifestPermissionsException::class, IllegalArgumentException::class)
     fun requestPermissions(
@@ -68,6 +74,9 @@ interface IPermissionManager : BaseManager<CallbackListener, ErrorListener, Base
         val resolved = getPermissionNames(permissions)
         val names = resolved.flatMapTo(linkedSetOf()) { (_, names) -> names }
         if (names.isEmpty()) return false
+        require(SYSTEM_ALERT_WINDOW !in names) {
+            "Request DrawOverlays through Settings.ACTION_MANAGE_OVERLAY_PERMISSION."
+        }
 
         val requestsVisualMedia = resolved.any { (permission, _) -> permission.kind.isVisualMedia }
         val selectedMediaNames = getPermissionNames(AndroidPermission.AccessSelectedMedia)
@@ -92,7 +101,11 @@ interface IPermissionManager : BaseManager<CallbackListener, ErrorListener, Base
 
 internal class PermissionManager(private val context: Context) : AndroidAccessManager(), IPermissionManager {
     override fun hasPermission(permission: String): Boolean =
-        context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+        if (permission == SYSTEM_ALERT_WINDOW) {
+            Settings.canDrawOverlays(context)
+        } else {
+            context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+        }
 
     override fun getDeclaredPermissionNames(): Set<String> {
         @Suppress("DEPRECATION")
