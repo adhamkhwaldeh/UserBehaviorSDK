@@ -35,6 +35,12 @@ sealed class AndroidPermission(val flag: Long, internal val kind: Kind) {
     /** Read access to the device's contacts provider. */
     data object ReadContacts : AndroidPermission(1L shl 9, Kind.ReadContacts)
 
+    /** Approximate foreground location access, also granted when the user allows precise location. */
+    data object AccessLocation : AndroidPermission(1L shl 10, Kind.AccessLocation)
+
+    /** Precise foreground location access. Android can grant only [AccessLocation] after a request. */
+    data object AccessPreciseLocation : AndroidPermission(1L shl 11, Kind.AccessPreciseLocation)
+
     internal fun resolveNames(
         sdkInt: Int,
         targetSdk: Int,
@@ -46,6 +52,7 @@ sealed class AndroidPermission(val flag: Long, internal val kind: Kind) {
             get() = listOf(
                 AccessFile, AccessPhotos, AccessVideos, AccessSelectedMedia, AccessAudio,
                 WriteContacts, CallPhone, Camera, DrawOverlays, ReadContacts,
+                AccessLocation, AccessPreciseLocation,
             )
 
         /** Returns the permissions in [mask]. An empty mask selects no permissions. */

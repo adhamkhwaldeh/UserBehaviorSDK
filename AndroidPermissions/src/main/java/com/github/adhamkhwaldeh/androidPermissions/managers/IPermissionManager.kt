@@ -1,5 +1,7 @@
 package com.github.adhamkhwaldeh.androidPermissions.managers
 
+import android.Manifest.permission.ACCESS_COARSE_LOCATION
+import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.Manifest.permission.SYSTEM_ALERT_WINDOW
 import android.content.Context
 import android.content.pm.PackageInfo
@@ -34,10 +36,17 @@ interface IPermissionManager : BaseManager<CallbackListener, ErrorListener, Base
     ): List<Pair<AndroidPermission, List<String>>> =
         permissions.map { it to getPermissionNames(it) }
 
-    /** Checks whether this permission is supported and all its platform permissions are granted. */
-    fun hasPermission(permission: AndroidPermission): Boolean {
-        val names = getPermissionNames(permission)
-        return names.isNotEmpty() && names.all { hasPermission(it) }
+    /**
+     * Checks whether this permission is supported and its required access is granted.
+     * A fine location grant satisfies both foreground location checks.
+     */
+    fun hasPermission(permission: AndroidPermission): Boolean = when (permission) {
+        AndroidPermission.AccessLocation -> hasPermission(ACCESS_COARSE_LOCATION) || hasPermission(ACCESS_FINE_LOCATION)
+        AndroidPermission.AccessPreciseLocation -> hasPermission(ACCESS_FINE_LOCATION)
+        else -> {
+            val names = getPermissionNames(permission)
+            names.isNotEmpty() && names.all { hasPermission(it) }
+        }
     }
 
     /** Pairs each input permission with its grant status in input order. */

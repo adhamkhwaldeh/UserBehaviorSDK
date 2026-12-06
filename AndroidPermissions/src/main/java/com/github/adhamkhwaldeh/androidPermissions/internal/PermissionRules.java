@@ -1,5 +1,7 @@
 package com.github.adhamkhwaldeh.androidPermissions.internal;
 
+import static android.Manifest.permission.ACCESS_COARSE_LOCATION;
+import static android.Manifest.permission.ACCESS_FINE_LOCATION;
 import static android.Manifest.permission.CALL_PHONE;
 import static android.Manifest.permission.CAMERA;
 import static android.Manifest.permission.READ_CONTACTS;
@@ -32,7 +34,9 @@ public final class PermissionRules {
         CallPhone,
         Camera,
         DrawOverlays,
-        ReadContacts;
+        ReadContacts,
+        AccessLocation,
+        AccessPreciseLocation;
 
         public boolean isVisualMedia() {
             return this == AccessFile || this == AccessPhotos || this == AccessVideos;
@@ -65,6 +69,10 @@ public final class PermissionRules {
                 return Collections.emptyList();
             case ReadContacts:
                 return Collections.singletonList(READ_CONTACTS);
+            case AccessLocation:
+                return Collections.singletonList(ACCESS_COARSE_LOCATION);
+            case AccessPreciseLocation:
+                return Arrays.asList(ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION);
             case WriteContacts:
                 return Collections.singletonList(WRITE_CONTACTS);
             case CallPhone:

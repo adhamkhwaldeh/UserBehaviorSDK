@@ -1,5 +1,7 @@
 package com.github.adhamkhwaldeh.androidPermissions.models
 
+import android.Manifest.permission.ACCESS_COARSE_LOCATION
+import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.Manifest.permission.CALL_PHONE
 import android.Manifest.permission.CAMERA
 import android.Manifest.permission.READ_CONTACTS
@@ -63,6 +65,36 @@ class AndroidPermissionTest {
             assertEquals(permissions.zip(listOf(false, false, true, true)), manager.hasPermissions(permissions))
             assertTrue(manager.requestPermissions(permissions) { assertEquals(names, it.toList()) })
         }
+    }
+
+    @Test
+    fun locationRequestsAndChecksRespectTheUsersAccuracyChoice() {
+        val approximate = AndroidPermission.AccessLocation
+        val precise = AndroidPermission.AccessPreciseLocation
+        val permissions = AndroidPermission.fromMask((1L shl 10) or (1L shl 11))
+        val approximateNames = listOf(ACCESS_COARSE_LOCATION)
+        val preciseNames = listOf(ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION)
+        val approximateManager = permissionManager(31, declared = setOf(ACCESS_COARSE_LOCATION), granted = setOf(ACCESS_COARSE_LOCATION))
+        val preciseManager = permissionManager(31, granted = preciseNames.toSet())
+        val legacyManager = permissionManager(30, granted = setOf(ACCESS_FINE_LOCATION))
+        val deniedManager = permissionManager(31, declared = preciseNames.toSet())
+
+        assertEquals(listOf(approximate, precise), permissions)
+        assertEquals(
+            listOf(approximate to approximateNames, precise to preciseNames),
+            preciseManager.getPermissionNames(permissions),
+        )
+        assertEquals(listOf(approximate to true, precise to false), approximateManager.hasPermissions(permissions))
+        assertEquals(listOf(approximate to true, precise to true), preciseManager.hasPermissions(permissions))
+        assertEquals(listOf(approximate to true, precise to true), legacyManager.hasPermissions(permissions))
+        assertEquals(listOf(approximate to false, precise to false), deniedManager.hasPermissions(permissions))
+        assertTrue(approximateManager.requestPermission(approximate) { assertEquals(approximateNames, it.toList()) })
+        assertTrue(deniedManager.requestPermission(precise) { assertEquals(preciseNames, it.toList()) })
+        assertTrue(deniedManager.requestPermissions(permissions) { assertEquals(preciseNames, it.toList()) })
+        val error = assertThrows(MissingManifestPermissionsException::class.java) {
+            approximateManager.requestPermission(precise) { error("Unexpected permission request") }
+        }
+        assertEquals(listOf(ACCESS_FINE_LOCATION), error.missingPermissions)
     }
 
     @Test

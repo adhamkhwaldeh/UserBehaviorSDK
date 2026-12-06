@@ -282,6 +282,41 @@ declare `WRITE_EXTERNAL_STORAGE` for the devices where they use legacy storage.
 <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
 ```
 
+### Foreground location
+
+Use `AndroidPermission.AccessLocation` to request approximate location. Declare
+`ACCESS_COARSE_LOCATION` in the consuming app's manifest. For features that require
+precise location, also declare `ACCESS_FINE_LOCATION` and request
+`AndroidPermission.AccessPreciseLocation`. The manager sends both permissions in a
+single request so Android can offer the user a choice of accuracy.
+[Android location permission guide](https://developer.android.com/develop/sensors-and-location/location/permissions/runtime)
+
+```xml
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+<!-- Add this when requesting precise location. -->
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+```
+
+```kotlin
+// Activity members, with sdk provided by your app.
+private val permissions by lazy { sdk.getPermissionManager() }
+private val locationLauncher =
+    registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        val hasPreciseLocation = permissions.hasPermission(AndroidPermission.AccessPreciseLocation)
+        val hasLocation = permissions.hasPermission(AndroidPermission.AccessLocation)
+        // Update the feature for precise access, approximate access, or denial.
+    }
+
+private fun requestLocation(needsPreciseLocation: Boolean) {
+    val permission = if (needsPreciseLocation) AndroidPermission.AccessPreciseLocation
+    else AndroidPermission.AccessLocation
+    permissions.requestPermission(permission) { locationLauncher.launch(it) }
+}
+```
+
+Check both grants after a precise request. If the user chooses approximate access,
+`hasLocation` is true and `hasPreciseLocation` is false.
+
 ### Opening a document
 
 For files selected through the system picker, call `sdk.getFileAccessManager().hasReadPermission(uri)`
