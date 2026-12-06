@@ -2,6 +2,7 @@ package com.github.adhamkhwaldeh.androidPermissions.models
 
 import android.Manifest.permission.CALL_PHONE
 import android.Manifest.permission.CAMERA
+import android.Manifest.permission.READ_CONTACTS
 import android.Manifest.permission.READ_EXTERNAL_STORAGE
 import android.Manifest.permission.READ_MEDIA_AUDIO
 import android.Manifest.permission.READ_MEDIA_IMAGES
@@ -43,18 +44,23 @@ class AndroidPermissionTest {
 
     @Test
     fun contactsPhoneAndCameraResolveAndRequestTheirOwnPermissions() {
-        val mask = (1L shl 5) or (1L shl 6) or (1L shl 7)
+        val mask = (1L shl 5) or (1L shl 6) or (1L shl 7) or (1L shl 9)
         val permissions = AndroidPermission.fromMask(mask)
-        val names = listOf(WRITE_CONTACTS, CALL_PHONE, CAMERA)
+        val names = listOf(WRITE_CONTACTS, CALL_PHONE, CAMERA, READ_CONTACTS)
         assertEquals(
-            listOf(AndroidPermission.WriteContacts, AndroidPermission.CallPhone, AndroidPermission.Camera),
+            listOf(
+                AndroidPermission.WriteContacts,
+                AndroidPermission.CallPhone,
+                AndroidPermission.Camera,
+                AndroidPermission.ReadContacts,
+            ),
             permissions,
         )
 
         for (sdkInt in listOf(24, 36)) {
-            val manager = permissionManager(sdkInt, declared = names.toSet(), granted = setOf(CAMERA))
+            val manager = permissionManager(sdkInt, declared = names.toSet(), granted = setOf(CAMERA, READ_CONTACTS))
             assertEquals(permissions.zip(names.map { listOf(it) }), manager.getPermissionNames(permissions))
-            assertEquals(permissions.zip(listOf(false, false, true)), manager.hasPermissions(permissions))
+            assertEquals(permissions.zip(listOf(false, false, true, true)), manager.hasPermissions(permissions))
             assertTrue(manager.requestPermissions(permissions) { assertEquals(names, it.toList()) })
         }
     }

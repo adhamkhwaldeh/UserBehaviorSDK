@@ -32,6 +32,9 @@ sealed class AndroidPermission(val flag: Long, internal val kind: Kind) {
     /** Special access to draw on top of other apps, granted through Android Settings. */
     data object DrawOverlays : AndroidPermission(1L shl 8, Kind.DrawOverlays)
 
+    /** Read access to the device's contacts provider. */
+    data object ReadContacts : AndroidPermission(1L shl 9, Kind.ReadContacts)
+
     internal fun resolveNames(
         sdkInt: Int,
         targetSdk: Int,
@@ -42,7 +45,7 @@ sealed class AndroidPermission(val flag: Long, internal val kind: Kind) {
         private val permissions: List<AndroidPermission>
             get() = listOf(
                 AccessFile, AccessPhotos, AccessVideos, AccessSelectedMedia, AccessAudio,
-                WriteContacts, CallPhone, Camera, DrawOverlays,
+                WriteContacts, CallPhone, Camera, DrawOverlays, ReadContacts,
             )
 
         /** Returns the permissions in [mask]. An empty mask selects no permissions. */

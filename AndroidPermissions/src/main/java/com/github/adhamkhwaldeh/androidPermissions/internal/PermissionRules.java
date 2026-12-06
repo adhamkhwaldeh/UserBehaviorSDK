@@ -2,6 +2,7 @@ package com.github.adhamkhwaldeh.androidPermissions.internal;
 
 import static android.Manifest.permission.CALL_PHONE;
 import static android.Manifest.permission.CAMERA;
+import static android.Manifest.permission.READ_CONTACTS;
 import static android.Manifest.permission.READ_EXTERNAL_STORAGE;
 import static android.Manifest.permission.READ_MEDIA_AUDIO;
 import static android.Manifest.permission.READ_MEDIA_IMAGES;
@@ -30,7 +31,8 @@ public final class PermissionRules {
         WriteContacts,
         CallPhone,
         Camera,
-        DrawOverlays;
+        DrawOverlays,
+        ReadContacts;
 
         public boolean isVisualMedia() {
             return this == AccessFile || this == AccessPhotos || this == AccessVideos;
@@ -61,6 +63,8 @@ public final class PermissionRules {
                     return Collections.singletonList(READ_MEDIA_VISUAL_USER_SELECTED);
                 }
                 return Collections.emptyList();
+            case ReadContacts:
+                return Collections.singletonList(READ_CONTACTS);
             case WriteContacts:
                 return Collections.singletonList(WRITE_CONTACTS);
             case CallPhone:
