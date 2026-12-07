@@ -1,0 +1,79 @@
+name: Release to JitPack
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  release:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release-jitpack-main
+      queue: max
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - name: Checkout the pushed commit and release tags
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Tag the commit and publish a GitHub release
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          stable_tag='^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$'
+          tag=$(git tag --points-at "$GITHUB_SHA" --sort=-version:refname |
+            awk -v pattern="$stable_tag" '$0 ~ pattern && !found { print; found = 1 }')
+
+          if [[ -z "$tag" ]]; then
+            latest=$(git tag --sort=-version:refname |
+              awk -v pattern="$stable_tag" '$0 ~ pattern && !found { print; found = 1 }')
+            IFS=. read -r major minor patch <<< "${latest:-0.0.0}"
+            tag="$major.$minor.$((patch + 1))"
+            git tag "$tag" "$GITHUB_SHA"
+            git push origin "refs/tags/$tag"
+          fi
+
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url --jq .url; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --title "$tag" --generate-notes
+          fi
+
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  jitpack:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Request the JitPack build and wait for its Maven POM
+        shell: bash
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          repo="${GITHUB_REPOSITORY#*/}"
+          version_url="https://jitpack.io/com/github/$GITHUB_REPOSITORY/$TAG"
+          pom_url="$version_url/$repo-$TAG.pom"
+
+          for attempt in {1..10}; do
+            echo "Requesting JitPack version $TAG (attempt $attempt of 10)"
+            if curl --fail --silent --show-error --location --max-time 45 \
+              --output /dev/null "$pom_url"; then
+              echo "JitPack Maven POM is available for $TAG."
+              exit 0
+            fi
+            if [[ "$attempt" -lt 10 ]]; then
+              sleep 15
+            fi
+          done
+
+          echo "::error::JitPack did not serve the POM for $TAG. See $version_url/build.log"
+          exit 1
