@@ -10,6 +10,7 @@ import android.Manifest.permission.READ_MEDIA_AUDIO
 import android.Manifest.permission.READ_MEDIA_IMAGES
 import android.Manifest.permission.READ_MEDIA_VIDEO
 import android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+import android.Manifest.permission.READ_PHONE_STATE
 import android.Manifest.permission.SYSTEM_ALERT_WINDOW
 import android.Manifest.permission.WRITE_CONTACTS
 import android.Manifest.permission.WRITE_EXTERNAL_STORAGE
@@ -64,6 +65,25 @@ class AndroidPermissionTest {
             assertEquals(permissions.zip(names.map { listOf(it) }), manager.getPermissionNames(permissions))
             assertEquals(permissions.zip(listOf(false, false, true, true)), manager.hasPermissions(permissions))
             assertTrue(manager.requestPermissions(permissions) { assertEquals(names, it.toList()) })
+        }
+    }
+
+    @Test
+    fun phoneStatePermissionsUseDifferentGrantsAndOnlyReadPhoneStateCanBeRequested() {
+        val phone = AndroidPermission.ReadPhoneState
+        val privileged = AndroidPermission.ReadPrivilegedPhoneState
+        val permissions = AndroidPermission.fromMask((1L shl 12) or (1L shl 13))
+        val privilegedName = "android.permission.READ_PRIVILEGED_PHONE_STATE"
+        val names = setOf(READ_PHONE_STATE, privilegedName)
+        val manager = permissionManager(36, declared = names, granted = setOf(privilegedName))
+
+        assertEquals(listOf(phone, privileged), permissions)
+        assertEquals(listOf(phone to listOf(READ_PHONE_STATE), privileged to listOf(privilegedName)),
+            manager.getPermissionNames(permissions))
+        assertEquals(listOf(phone to false, privileged to true), manager.hasPermissions(permissions))
+        assertTrue(manager.requestPermission(phone) { assertEquals(listOf(READ_PHONE_STATE), it.toList()) })
+        assertThrows(IllegalArgumentException::class.java) {
+            manager.requestPermissions(permissions) { error("Unexpected permission request") }
         }
     }
 

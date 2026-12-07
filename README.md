@@ -199,6 +199,15 @@ targeting API 33 or higher. Check
 
 The manager also supports direct permission names through `hasPermission(permissionName)`.
 
+Use `AndroidPermission.ReadPhoneState` to check or request `android.permission.READ_PHONE_STATE`.
+Declare it in the consuming app's manifest before requesting it.
+[Android phone-state permission](https://developer.android.com/reference/android/Manifest.permission#READ_PHONE_STATE)
+
+Use `hasPermission(AndroidPermission.ReadPrivilegedPhoneState)` to check whether Android has
+granted `android.permission.READ_PRIVILEGED_PHONE_STATE` to the app. Android grants this
+permission to eligible system apps. Passing it to a runtime request throws
+`IllegalArgumentException`. [Android privileged permission guidance](https://source.android.com/docs/core/permissions/immutable-device-ids#privileged-packages-access)
+
 Use `permissions.hasPermission(AndroidPermission.DrawOverlays)` or `permissions.canDrawOverlays()`
 to check whether the app can draw on top of other apps.
 Declare `android.permission.SYSTEM_ALERT_WINDOW` in the host app's manifest and use Android's

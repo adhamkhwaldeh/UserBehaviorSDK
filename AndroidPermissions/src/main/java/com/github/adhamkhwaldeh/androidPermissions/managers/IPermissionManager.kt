@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.Settings
 import com.github.adhamkhwaldeh.androidPermissions.exceptions.MissingManifestPermissionsException
+import com.github.adhamkhwaldeh.androidPermissions.internal.PermissionRules.READ_PRIVILEGED_PHONE_STATE
 import com.github.adhamkhwaldeh.androidPermissions.models.AndroidPermission
 import com.github.adhamkhwaldeh.commonsdk.listeners.callbacks.CallbackListener
 import com.github.adhamkhwaldeh.commonsdk.listeners.errors.ErrorListener
@@ -73,7 +74,8 @@ interface IPermissionManager : BaseManager<CallbackListener, ErrorListener, Base
      * @return true if the launcher was invoked, or false if there were no supported names.
      * @throws MissingManifestPermissionsException if any name is missing from the host manifest.
      * @throws IllegalArgumentException if selected-media access is requested on its own or
-     * if overlay access is included. Request overlay access through Android Settings.
+     * if overlay or privileged phone-state access is included. Request overlay access through
+     * Android Settings. Android grants privileged phone-state access to eligible system apps.
      */
     @Throws(MissingManifestPermissionsException::class, IllegalArgumentException::class)
     fun requestPermissions(
@@ -85,6 +87,9 @@ interface IPermissionManager : BaseManager<CallbackListener, ErrorListener, Base
         if (names.isEmpty()) return false
         require(SYSTEM_ALERT_WINDOW !in names) {
             "Request DrawOverlays through Settings.ACTION_MANAGE_OVERLAY_PERMISSION."
+        }
+        require(READ_PRIVILEGED_PHONE_STATE !in names) {
+            "Use hasPermission to check ReadPrivilegedPhoneState. Android grants it to eligible system apps."
         }
 
         val requestsVisualMedia = resolved.any { (permission, _) -> permission.kind.isVisualMedia }

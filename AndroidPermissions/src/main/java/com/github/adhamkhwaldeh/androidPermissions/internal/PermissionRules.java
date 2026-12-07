@@ -10,6 +10,7 @@ import static android.Manifest.permission.READ_MEDIA_AUDIO;
 import static android.Manifest.permission.READ_MEDIA_IMAGES;
 import static android.Manifest.permission.READ_MEDIA_VIDEO;
 import static android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED;
+import static android.Manifest.permission.READ_PHONE_STATE;
 import static android.Manifest.permission.SYSTEM_ALERT_WINDOW;
 import static android.Manifest.permission.WRITE_CONTACTS;
 import static android.Manifest.permission.WRITE_EXTERNAL_STORAGE;
@@ -24,6 +25,9 @@ public final class PermissionRules {
     public static final int GRANULAR_MEDIA = 33;
     public static final int SELECTED_MEDIA = 34;
 
+    // The privileged permission is not exposed as a constant in the public Android SDK.
+    public static final String READ_PRIVILEGED_PHONE_STATE = "android.permission.READ_PRIVILEGED_PHONE_STATE";
+
     public enum Kind {
         AccessFile,
         AccessPhotos,
@@ -36,7 +40,9 @@ public final class PermissionRules {
         DrawOverlays,
         ReadContacts,
         AccessLocation,
-        AccessPreciseLocation;
+        AccessPreciseLocation,
+        ReadPhoneState,
+        ReadPrivilegedPhoneState;
 
         public boolean isVisualMedia() {
             return this == AccessFile || this == AccessPhotos || this == AccessVideos;
@@ -73,6 +79,10 @@ public final class PermissionRules {
                 return Collections.singletonList(ACCESS_COARSE_LOCATION);
             case AccessPreciseLocation:
                 return Arrays.asList(ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION);
+            case ReadPhoneState:
+                return Collections.singletonList(READ_PHONE_STATE);
+            case ReadPrivilegedPhoneState:
+                return Collections.singletonList(READ_PRIVILEGED_PHONE_STATE);
             case WriteContacts:
                 return Collections.singletonList(WRITE_CONTACTS);
             case CallPhone:

@@ -68,7 +68,7 @@ public final class MissingManifestPermissionDetector extends Detector implements
 
         Set<Kind> permissions = EnumSet.noneOf(Kind.class);
         collectPermissions(call.getArgumentForParameter(0), permissions, 0);
-        if (permissions.isEmpty()) return;
+        if (permissions.isEmpty() || permissions.contains(Kind.ReadPrivilegedPhoneState)) return;
 
         Element manifest = mergedManifest.getDocumentElement();
         if (manifest == null) return;

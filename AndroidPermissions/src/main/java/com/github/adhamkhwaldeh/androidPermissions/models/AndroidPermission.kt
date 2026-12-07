@@ -41,6 +41,12 @@ sealed class AndroidPermission(val flag: Long, internal val kind: Kind) {
     /** Precise foreground location access. Android can grant only [AccessLocation] after a request. */
     data object AccessPreciseLocation : AndroidPermission(1L shl 11, Kind.AccessPreciseLocation)
 
+    /** Read access to phone state through an Android runtime permission. */
+    data object ReadPhoneState : AndroidPermission(1L shl 12, Kind.ReadPhoneState)
+
+    /** Phone-state access granted by Android to eligible system apps. */
+    data object ReadPrivilegedPhoneState : AndroidPermission(1L shl 13, Kind.ReadPrivilegedPhoneState)
+
     internal fun resolveNames(
         sdkInt: Int,
         targetSdk: Int,
@@ -52,7 +58,7 @@ sealed class AndroidPermission(val flag: Long, internal val kind: Kind) {
             get() = listOf(
                 AccessFile, AccessPhotos, AccessVideos, AccessSelectedMedia, AccessAudio,
                 WriteContacts, CallPhone, Camera, DrawOverlays, ReadContacts,
-                AccessLocation, AccessPreciseLocation,
+                AccessLocation, AccessPreciseLocation, ReadPhoneState, ReadPrivilegedPhoneState,
             )
 
         /** Returns the permissions in [mask]. An empty mask selects no permissions. */
