@@ -42,7 +42,8 @@ public final class PermissionRules {
         AccessLocation,
         AccessPreciseLocation,
         ReadPhoneState,
-        ReadPrivilegedPhoneState;
+        ReadPrivilegedPhoneState,
+        BackgroundServiceStartNotAllowedException;
 
         public boolean isVisualMedia() {
             return this == AccessFile || this == AccessPhotos || this == AccessVideos;
@@ -83,6 +84,8 @@ public final class PermissionRules {
                 return Collections.singletonList(READ_PHONE_STATE);
             case ReadPrivilegedPhoneState:
                 return Collections.singletonList(READ_PRIVILEGED_PHONE_STATE);
+            case BackgroundServiceStartNotAllowedException:
+                return Collections.emptyList();
             case WriteContacts:
                 return Collections.singletonList(WRITE_CONTACTS);
             case CallPhone:

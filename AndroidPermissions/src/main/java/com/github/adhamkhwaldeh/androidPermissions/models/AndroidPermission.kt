@@ -3,7 +3,7 @@ package com.github.adhamkhwaldeh.androidPermissions.models
 import com.github.adhamkhwaldeh.androidPermissions.internal.PermissionRules
 import com.github.adhamkhwaldeh.androidPermissions.internal.PermissionRules.Kind
 
-/** A permission supported by the SDK. Combine stable [flag] values with bitwise OR. */
+/** An Android permission or access restriction. Combine stable [flag] values with bitwise OR. */
 sealed class AndroidPermission(val flag: Long, internal val kind: Kind) {
     /** Shared photos and videos, with read and write permissions on legacy external storage. */
     data object AccessFile : AndroidPermission(1L shl 0, Kind.AccessFile)
@@ -47,6 +47,10 @@ sealed class AndroidPermission(val flag: Long, internal val kind: Kind) {
     /** Phone-state access granted by Android to eligible system apps. */
     data object ReadPrivilegedPhoneState : AndroidPermission(1L shl 13, Kind.ReadPrivilegedPhoneState)
 
+    /** Android's background service start restriction, which has no requestable permission. */
+    data object BackgroundServiceStartNotAllowedException :
+        AndroidPermission(1L shl 14, Kind.BackgroundServiceStartNotAllowedException)
+
     internal fun resolveNames(
         sdkInt: Int,
         targetSdk: Int,
@@ -59,6 +63,7 @@ sealed class AndroidPermission(val flag: Long, internal val kind: Kind) {
                 AccessFile, AccessPhotos, AccessVideos, AccessSelectedMedia, AccessAudio,
                 WriteContacts, CallPhone, Camera, DrawOverlays, ReadContacts,
                 AccessLocation, AccessPreciseLocation, ReadPhoneState, ReadPrivilegedPhoneState,
+                BackgroundServiceStartNotAllowedException,
             )
 
         /** Returns the permissions in [mask]. An empty mask selects no permissions. */

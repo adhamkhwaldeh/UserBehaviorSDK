@@ -225,6 +225,23 @@ class AndroidPermissionTest {
     }
 
     @Test
+    fun backgroundServiceStartRestrictionDoesNotLaunchAPermissionRequest() {
+        val restriction = AndroidPermission.BackgroundServiceStartNotAllowedException
+        val manager = permissionManager(36, declared = setOf(CAMERA))
+
+        assertEquals(
+            listOf(AndroidPermission.Camera, restriction),
+            AndroidPermission.fromMask(AndroidPermission.Camera.flag or (1L shl 14)),
+        )
+        assertTrue(manager.getPermissionNames(restriction).isEmpty())
+        assertFalse(manager.hasPermission(restriction))
+        assertFalse(manager.requestPermission(restriction) { error("Unexpected permission request") })
+        assertTrue(manager.requestPermissions(listOf(restriction, AndroidPermission.Camera)) {
+            assertEquals(listOf(CAMERA), it.toList())
+        })
+    }
+
+    @Test
     fun missingManifestPermissionsPreventTheWholeRequest() {
         val manager = permissionManager(34, declared = setOf(READ_MEDIA_IMAGES))
         val exception = assertThrows(MissingManifestPermissionsException::class.java) {
