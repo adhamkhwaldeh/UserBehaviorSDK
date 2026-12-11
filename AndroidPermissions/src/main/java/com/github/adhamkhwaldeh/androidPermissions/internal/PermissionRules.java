@@ -4,6 +4,7 @@ import static android.Manifest.permission.ACCESS_COARSE_LOCATION;
 import static android.Manifest.permission.ACCESS_FINE_LOCATION;
 import static android.Manifest.permission.CALL_PHONE;
 import static android.Manifest.permission.CAMERA;
+import static android.Manifest.permission.POST_NOTIFICATIONS;
 import static android.Manifest.permission.READ_CONTACTS;
 import static android.Manifest.permission.READ_EXTERNAL_STORAGE;
 import static android.Manifest.permission.READ_MEDIA_AUDIO;
@@ -14,6 +15,7 @@ import static android.Manifest.permission.READ_PHONE_STATE;
 import static android.Manifest.permission.SYSTEM_ALERT_WINDOW;
 import static android.Manifest.permission.WRITE_CONTACTS;
 import static android.Manifest.permission.WRITE_EXTERNAL_STORAGE;
+import static android.os.Build.VERSION_CODES.TIRAMISU;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -22,7 +24,7 @@ import java.util.List;
 /** Version-specific permission names shared by runtime requests and Android Lint. */
 public final class PermissionRules {
     public static final int SCOPED_STORAGE = 29;
-    public static final int GRANULAR_MEDIA = 33;
+    public static final int GRANULAR_MEDIA = TIRAMISU;
     public static final int SELECTED_MEDIA = 34;
 
     // The privileged permission is not exposed as a constant in the public Android SDK.
@@ -43,7 +45,8 @@ public final class PermissionRules {
         AccessPreciseLocation,
         ReadPhoneState,
         ReadPrivilegedPhoneState,
-        BackgroundServiceStartNotAllowedException;
+        BackgroundServiceStartNotAllowedException,
+        PostNotifications;
 
         public boolean isVisualMedia() {
             return this == AccessFile || this == AccessPhotos || this == AccessVideos;
@@ -86,6 +89,8 @@ public final class PermissionRules {
                 return Collections.singletonList(READ_PRIVILEGED_PHONE_STATE);
             case BackgroundServiceStartNotAllowedException:
                 return Collections.emptyList();
+            case PostNotifications:
+                return sdk >= TIRAMISU ? Collections.singletonList(POST_NOTIFICATIONS) : Collections.emptyList();
             case WriteContacts:
                 return Collections.singletonList(WRITE_CONTACTS);
             case CallPhone:

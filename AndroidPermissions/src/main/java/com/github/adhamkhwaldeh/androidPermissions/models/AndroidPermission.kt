@@ -51,6 +51,9 @@ sealed class AndroidPermission(val flag: Long, internal val kind: Kind) {
     data object BackgroundServiceStartNotAllowedException :
         AndroidPermission(1L shl 14, Kind.BackgroundServiceStartNotAllowedException)
 
+    /** Runtime permission to post notifications on Android 13 and higher. */
+    data object PostNotifications : AndroidPermission(1L shl 15, Kind.PostNotifications)
+
     internal fun resolveNames(
         sdkInt: Int,
         targetSdk: Int,
@@ -63,7 +66,7 @@ sealed class AndroidPermission(val flag: Long, internal val kind: Kind) {
                 AccessFile, AccessPhotos, AccessVideos, AccessSelectedMedia, AccessAudio,
                 WriteContacts, CallPhone, Camera, DrawOverlays, ReadContacts,
                 AccessLocation, AccessPreciseLocation, ReadPhoneState, ReadPrivilegedPhoneState,
-                BackgroundServiceStartNotAllowedException,
+                BackgroundServiceStartNotAllowedException, PostNotifications,
             )
 
         /** Returns the permissions in [mask]. An empty mask selects no permissions. */

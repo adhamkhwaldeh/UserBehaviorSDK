@@ -4,6 +4,7 @@ import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.Manifest.permission.CALL_PHONE
 import android.Manifest.permission.CAMERA
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.READ_CONTACTS
 import android.Manifest.permission.READ_EXTERNAL_STORAGE
 import android.Manifest.permission.READ_MEDIA_AUDIO
@@ -222,6 +223,33 @@ class AndroidPermissionTest {
     fun unsupportedPermissionsDoNotLaunchARequest() {
         val manager = permissionManager(32)
         assertFalse(manager.requestPermission(AccessSelectedMedia) { error("Unexpected permission request") })
+    }
+
+    @Test
+    fun notificationPermissionIsCheckedAndRequestedStartingOnAndroid13() {
+        val permission = AndroidPermission.PostNotifications
+        val legacyManager = permissionManager(32, declared = setOf(CAMERA))
+        val deniedManager = permissionManager(33, declared = setOf(POST_NOTIFICATIONS))
+        val grantedManager = permissionManager(36, granted = setOf(POST_NOTIFICATIONS))
+
+        assertEquals(listOf(permission), AndroidPermission.fromMask(1L shl 15))
+        assertTrue(legacyManager.getPermissionNames(permission).isEmpty())
+        assertFalse(legacyManager.hasPermission(permission))
+        assertFalse(legacyManager.requestPermission(permission) { error("Unexpected permission request") })
+        assertTrue(legacyManager.requestPermissions(listOf(permission, AndroidPermission.Camera)) {
+            assertEquals(listOf(CAMERA), it.toList())
+        })
+
+        assertEquals(listOf(POST_NOTIFICATIONS), permission.resolveNames(33, 32, false))
+        assertEquals(listOf(POST_NOTIFICATIONS), deniedManager.getPermissionNames(permission))
+        assertFalse(deniedManager.hasPermission(permission))
+        assertTrue(deniedManager.requestPermission(permission) { assertEquals(listOf(POST_NOTIFICATIONS), it.toList()) })
+        assertTrue(grantedManager.hasPermission(permission))
+
+        val error = assertThrows(MissingManifestPermissionsException::class.java) {
+            permissionManager(33).requestPermission(permission) { error("Unexpected permission request") }
+        }
+        assertEquals(listOf(POST_NOTIFICATIONS), error.missingPermissions)
     }
 
     @Test

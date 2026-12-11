@@ -199,6 +199,13 @@ targeting API 33 or higher. Check
 
 The manager also supports direct permission names through `hasPermission(permissionName)`.
 
+Use `AndroidPermission.PostNotifications` to check or request `android.permission.POST_NOTIFICATIONS`
+on Android 13 (API 33) and higher. Declare it in the consuming app's manifest before requesting it.
+Check `hasPermission` before launching a request. On earlier Android versions, the manager skips
+this permission when building runtime requests. If your app targets API 32 or lower, Android
+controls when the notification permission prompt appears.
+[Android notification permission](https://developer.android.com/develop/ui/compose/notifications/notification-permission)
+
 Use `AndroidPermission.ReadPhoneState` to check or request `android.permission.READ_PHONE_STATE`.
 Declare it in the consuming app's manifest before requesting it.
 [Android phone-state permission](https://developer.android.com/reference/android/Manifest.permission#READ_PHONE_STATE)
