@@ -47,9 +47,8 @@ sealed class AndroidPermission(val flag: Long, internal val kind: Kind) {
     /** Phone-state access granted by Android to eligible system apps. */
     data object ReadPrivilegedPhoneState : AndroidPermission(1L shl 13, Kind.ReadPrivilegedPhoneState)
 
-    /** Android's background service start restriction, which has no requestable permission. */
-    data object BackgroundServiceStartNotAllowedException :
-        AndroidPermission(1L shl 14, Kind.BackgroundServiceStartNotAllowedException)
+    /** Android's background service start restriction. Android provides no standard grant screen. */
+    data object BackgroundServiceStart : AndroidPermission(1L shl 14, Kind.BackgroundServiceStart)
 
     /** Runtime permission to post notifications on Android 13 and higher. */
     data object PostNotifications : AndroidPermission(1L shl 15, Kind.PostNotifications)
@@ -66,7 +65,7 @@ sealed class AndroidPermission(val flag: Long, internal val kind: Kind) {
                 AccessFile, AccessPhotos, AccessVideos, AccessSelectedMedia, AccessAudio,
                 WriteContacts, CallPhone, Camera, DrawOverlays, ReadContacts,
                 AccessLocation, AccessPreciseLocation, ReadPhoneState, ReadPrivilegedPhoneState,
-                BackgroundServiceStartNotAllowedException, PostNotifications,
+                BackgroundServiceStart, PostNotifications,
             )
 
         /** Returns the permissions in [mask]. An empty mask selects no permissions. */

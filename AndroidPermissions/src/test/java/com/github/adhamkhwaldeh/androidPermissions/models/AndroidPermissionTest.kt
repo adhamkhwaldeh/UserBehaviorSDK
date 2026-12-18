@@ -254,7 +254,7 @@ class AndroidPermissionTest {
 
     @Test
     fun backgroundServiceStartRestrictionDoesNotLaunchAPermissionRequest() {
-        val restriction = AndroidPermission.BackgroundServiceStartNotAllowedException
+        val restriction = AndroidPermission.BackgroundServiceStart
         val manager = permissionManager(36, declared = setOf(CAMERA))
 
         assertEquals(

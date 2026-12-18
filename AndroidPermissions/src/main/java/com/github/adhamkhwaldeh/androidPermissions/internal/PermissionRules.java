@@ -45,7 +45,7 @@ public final class PermissionRules {
         AccessPreciseLocation,
         ReadPhoneState,
         ReadPrivilegedPhoneState,
-        BackgroundServiceStartNotAllowedException,
+        BackgroundServiceStart,
         PostNotifications;
 
         public boolean isVisualMedia() {
@@ -87,7 +87,7 @@ public final class PermissionRules {
                 return Collections.singletonList(READ_PHONE_STATE);
             case ReadPrivilegedPhoneState:
                 return Collections.singletonList(READ_PRIVILEGED_PHONE_STATE);
-            case BackgroundServiceStartNotAllowedException:
+            case BackgroundServiceStart:
                 return Collections.emptyList();
             case PostNotifications:
                 return sdk >= TIRAMISU ? Collections.singletonList(POST_NOTIFICATIONS) : Collections.emptyList();
