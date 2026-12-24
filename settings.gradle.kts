@@ -23,6 +23,8 @@ dependencyResolutionManagement {
 
 rootProject.name = "Sample"
 include(":app")
+include(":appTrackingSdk")
+
 include(":UserBehaviorSDK")
 include(":UserBehaviorSDK-ktx")
 include(":UserBehaviorSDK-Compose")
@@ -31,3 +33,5 @@ include(":AndroidPermissions-lint")
 include(":AndroidContact")
 include(":AndroidApplications")
 include(":AndroidFiles")
+include(":liveTrackingSdk")
+
