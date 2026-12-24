@@ -12,7 +12,7 @@ plugins {
 android {
     namespace = "com.github.adhamkhwaldeh.userBehaviorSDK"
     compileSdk = Integer.getInteger(libs.versions.compileSdk.get())
-    compileSdkVersion = libs.versions.compileSdkVersion.get()
+    buildToolsVersion = libs.versions.buildTools.get()
 
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()

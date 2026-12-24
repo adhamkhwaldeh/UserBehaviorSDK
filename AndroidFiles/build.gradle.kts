@@ -7,6 +7,7 @@ plugins {
 android {
     namespace = "com.github.adhamkhwaldeh.androidFiles"
     compileSdk = libs.versions.compileSdk.get().toInt()
+    buildToolsVersion = libs.versions.buildTools.get()
 
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()

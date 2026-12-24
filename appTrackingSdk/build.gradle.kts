@@ -1,9 +1,11 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.dokka)
-    alias(libs.plugins.kotlin.compose)
+//    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.compose.compiler)
     alias(libs.plugins.detekt)
-    alias(libs.plugins.legacy.kapt)
+    alias(libs.plugins.kotlin.kapt)
 }
 
 android {
@@ -45,9 +47,7 @@ android {
     }
 
     kotlin {
-        compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-        }
+        jvmToolchain(17) // This aligns both Java and Kotlin to JDK 17
     }
 
     java {
@@ -122,6 +122,6 @@ dependencies {
 
 //    implementation("com.github.adhamkhwaldeh:liveTrackingSdk:1.0.3")
 //    implementation("com.github.adhamkhwaldeh.WeatherSdk:CommonLibrary:1.0.2")
-    implementation(project(":CommonLibrary"))
+    implementation(libs.commonsdk)
     implementation(project(":liveTrackingSdk"))
 }

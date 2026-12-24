@@ -9,7 +9,7 @@ plugins {
 android {
     namespace = "com.behaviosec.android.sample"
     compileSdk = libs.versions.compileSdk.get().toInt()
-    compileSdkVersion = libs.versions.compileSdkVersion.get()
+    buildToolsVersion = libs.versions.buildTools.get()
 
     defaultConfig {
         applicationId = "com.behaviosec.android.sample"

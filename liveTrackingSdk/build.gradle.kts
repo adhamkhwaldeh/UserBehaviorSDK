@@ -4,9 +4,10 @@ import java.net.URI
 
 plugins {
     alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.dokka)
-    id("kotlin-parcelize")
-    alias(libs.plugins.legacy.kapt)
+    alias(libs.plugins.parcelize)
+    alias(libs.plugins.kotlin.kapt)
     id("maven-publish")
 }
 // THIS IS THE MOST IMPORTANT PART FOR THIS ERROR
@@ -91,7 +92,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx) // Often used with DataStore for coroutine scopes
 
 //    api("com.github.adhamkhwaldeh.WeatherSdk:CommonSDK:1.0.9")
-    api(project(":CommonSDK"))
+    api(libs.commonsdk)
 }
 
 afterEvaluate {
