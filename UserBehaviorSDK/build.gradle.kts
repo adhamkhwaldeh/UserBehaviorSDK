@@ -11,7 +11,7 @@ plugins {
 
 android {
     namespace = "com.github.adhamkhwaldeh.userBehaviorSDK"
-    compileSdk = Integer.getInteger(libs.versions.compileSdk.get())
+    compileSdk = libs.versions.compileSdk.get().toInt()
     buildToolsVersion = libs.versions.buildTools.get()
 
     defaultConfig {
@@ -21,6 +21,10 @@ android {
         version = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
+    }
+
+    publishing {
+        singleVariant("release")
     }
 
     buildTypes {
