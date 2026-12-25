@@ -4,6 +4,7 @@ import static android.Manifest.permission.ACCESS_COARSE_LOCATION;
 import static android.Manifest.permission.ACCESS_FINE_LOCATION;
 import static android.Manifest.permission.CALL_PHONE;
 import static android.Manifest.permission.CAMERA;
+import static android.Manifest.permission.MANAGE_EXTERNAL_STORAGE;
 import static android.Manifest.permission.POST_NOTIFICATIONS;
 import static android.Manifest.permission.READ_CONTACTS;
 import static android.Manifest.permission.READ_EXTERNAL_STORAGE;
@@ -24,6 +25,7 @@ import java.util.List;
 /** Version-specific permission names shared by runtime requests and Android Lint. */
 public final class PermissionRules {
     public static final int SCOPED_STORAGE = 29;
+    public static final int ALL_FILES_ACCESS = 30;
     public static final int GRANULAR_MEDIA = TIRAMISU;
     public static final int SELECTED_MEDIA = 34;
 
@@ -46,7 +48,8 @@ public final class PermissionRules {
         ReadPhoneState,
         ReadPrivilegedPhoneState,
         BackgroundServiceStart,
-        PostNotifications;
+        PostNotifications,
+        DIRECTORY;
 
         public boolean isVisualMedia() {
             return this == AccessFile || this == AccessPhotos || this == AccessVideos;
@@ -58,6 +61,8 @@ public final class PermissionRules {
     public static List<String> resolve(Kind kind, int sdk, int targetSdk, boolean usesLegacyStorage) {
         boolean usesGranularMedia = sdk >= GRANULAR_MEDIA && targetSdk >= GRANULAR_MEDIA;
         switch (kind) {
+            case DIRECTORY:
+                return Collections.singletonList(sdk >= ALL_FILES_ACCESS ? MANAGE_EXTERNAL_STORAGE : READ_EXTERNAL_STORAGE);
             case AccessFile:
                 if (usesGranularMedia) {
                     return Arrays.asList(READ_MEDIA_IMAGES, READ_MEDIA_VIDEO);

@@ -2,8 +2,13 @@ package com.github.adhamkhwaldeh.androidPermissions.managers
 
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
+import android.Manifest.permission.MANAGE_EXTERNAL_STORAGE
 import android.Manifest.permission.SYSTEM_ALERT_WINDOW
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
@@ -68,13 +73,46 @@ interface IPermissionManager : BaseManager<CallbackListener, ErrorListener, Base
         requestPermissions(listOf(permission), launch)
 
     /**
+     * Opens Settings for DIRECTORY on Android 11+. Recheck hasPermission in onResume.
+     * Other runtime requests, including DIRECTORY on older devices, use [launch].
+     * Returns false if all files access is already granted or Settings is unavailable.
+     */
+    fun requestPermission(
+        permission: AndroidPermission,
+        activity: Activity,
+        launch: (Array<String>) -> Unit,
+    ): Boolean {
+        if (permission != AndroidPermission.DIRECTORY || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return requestPermission(permission, launch)
+        }
+        if (hasPermission(permission)) return false
+        if (MANAGE_EXTERNAL_STORAGE !in getDeclaredPermissionNames()) {
+            throw MissingManifestPermissionsException(listOf(MANAGE_EXTERNAL_STORAGE))
+        }
+        val settings = Intent(
+            Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+            Uri.fromParts("package", activity.packageName, null),
+        )
+        try {
+            activity.startActivity(settings)
+        } catch (_: ActivityNotFoundException) {
+            try {
+                activity.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+            } catch (_: ActivityNotFoundException) {
+                return false
+            }
+        }
+        return true
+    }
+
+    /**
      * Resolves and validates the distinct platform names before invoking [launch] once.
      * Visual media requests include selected-media access on supported devices.
      * Call from the main thread with a launcher registered by the host.
      * @return true if the launcher was invoked, or false if there were no supported names.
      * @throws MissingManifestPermissionsException if any name is missing from the host manifest.
      * @throws IllegalArgumentException if selected-media access is requested on its own or
-     * if overlay or privileged phone-state access is included. Request overlay access through
+     * if all files, overlay or privileged phone-state access is included. Request overlay access through
      * Android Settings. Android grants privileged phone-state access to eligible system apps.
      */
     @Throws(MissingManifestPermissionsException::class, IllegalArgumentException::class)
@@ -85,6 +123,9 @@ interface IPermissionManager : BaseManager<CallbackListener, ErrorListener, Base
         val resolved = getPermissionNames(permissions)
         val names = resolved.flatMapTo(linkedSetOf()) { (_, names) -> names }
         if (names.isEmpty()) return false
+        require(MANAGE_EXTERNAL_STORAGE !in names) {
+            "Use requestPermission(AndroidPermission.DIRECTORY, activity, launch) for all files access."
+        }
         require(SYSTEM_ALERT_WINDOW !in names) {
             "Request DrawOverlays through Settings.ACTION_MANAGE_OVERLAY_PERMISSION."
         }
@@ -115,7 +156,9 @@ interface IPermissionManager : BaseManager<CallbackListener, ErrorListener, Base
 
 internal class PermissionManager(private val context: Context) : AndroidAccessManager(), IPermissionManager {
     override fun hasPermission(permission: String): Boolean =
-        if (permission == SYSTEM_ALERT_WINDOW) {
+        if (permission == MANAGE_EXTERNAL_STORAGE) {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()
+        } else if (permission == SYSTEM_ALERT_WINDOW) {
             Settings.canDrawOverlays(context)
         } else {
             context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED

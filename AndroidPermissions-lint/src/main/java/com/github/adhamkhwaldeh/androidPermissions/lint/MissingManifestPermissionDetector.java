@@ -110,7 +110,8 @@ public final class MissingManifestPermissionDetector extends Detector implements
             int minSdk, int maxSdk, int targetSdk, boolean usesLegacyStorage) {
         // Check the start of each range where either the runtime mapping or a declaration changes.
         Set<Integer> levels = new TreeSet<>(List.of(
-                minSdk, PermissionRules.SCOPED_STORAGE, PermissionRules.GRANULAR_MEDIA, PermissionRules.SELECTED_MEDIA));
+                minSdk, PermissionRules.SCOPED_STORAGE, PermissionRules.ALL_FILES_ACCESS,
+                PermissionRules.GRANULAR_MEDIA, PermissionRules.SELECTED_MEDIA));
         for (int limit : declarations.values()) {
             if (limit < Integer.MAX_VALUE) levels.add(limit + 1);
         }

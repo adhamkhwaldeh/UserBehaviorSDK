@@ -53,6 +53,9 @@ sealed class AndroidPermission(val flag: Long, internal val kind: Kind) {
     /** Runtime permission to post notifications on Android 13 and higher. */
     data object PostNotifications : AndroidPermission(1L shl 15, Kind.PostNotifications)
 
+    /** All files access on Android 11+, shared storage read access on older devices. */
+    data object DIRECTORY : AndroidPermission(1L shl 16, Kind.DIRECTORY)
+
     internal fun resolveNames(
         sdkInt: Int,
         targetSdk: Int,
@@ -65,7 +68,7 @@ sealed class AndroidPermission(val flag: Long, internal val kind: Kind) {
                 AccessFile, AccessPhotos, AccessVideos, AccessSelectedMedia, AccessAudio,
                 WriteContacts, CallPhone, Camera, DrawOverlays, ReadContacts,
                 AccessLocation, AccessPreciseLocation, ReadPhoneState, ReadPrivilegedPhoneState,
-                BackgroundServiceStart, PostNotifications,
+                BackgroundServiceStart, PostNotifications, DIRECTORY,
             )
 
         /** Returns the permissions in [mask]. An empty mask selects no permissions. */

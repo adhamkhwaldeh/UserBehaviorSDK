@@ -4,6 +4,7 @@ import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.Manifest.permission.CALL_PHONE
 import android.Manifest.permission.CAMERA
+import android.Manifest.permission.MANAGE_EXTERNAL_STORAGE
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.READ_CONTACTS
 import android.Manifest.permission.READ_EXTERNAL_STORAGE
@@ -30,6 +31,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AndroidPermissionTest {
+    @Test
+    fun directoryUsesSettingsStartingOnAndroid11() {
+        val directory = AndroidPermission.DIRECTORY
+        assertEquals(listOf(directory), AndroidPermission.fromMask(1L shl 16))
+        val legacy = permissionManager(29, declared = setOf(READ_EXTERNAL_STORAGE))
+        assertTrue(legacy.requestPermission(directory) {
+            assertEquals(listOf(READ_EXTERNAL_STORAGE), it.toList())
+        })
+        val modern = permissionManager(30, granted = setOf(MANAGE_EXTERNAL_STORAGE))
+        assertTrue(modern.hasPermission(directory))
+        assertFalse(permissionManager(34, granted = setOf(READ_EXTERNAL_STORAGE)).hasPermission(directory))
+        assertThrows(IllegalArgumentException::class.java) {
+            modern.requestPermission(directory) { error("Unexpected runtime request") }
+        }
+    }
+
     @Test
     fun overlaysCanBeCheckedWithOtherPermissionsAndRequireSettingsToGrant() {
         val overlay = AndroidPermission.DrawOverlays
