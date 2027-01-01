@@ -28,6 +28,9 @@ kotlin {
 }
 
 dependencies {
+    api("org.jetbrains.kotlinx:kotlinx-coroutines-core:${libs.versions.kotlinxCoroutinesTest.get()}")
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.junit)
     api(project(":UserBehaviorSDK"))
     implementation(libs.androidx.core.ktx)
 }

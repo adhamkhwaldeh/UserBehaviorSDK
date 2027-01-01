@@ -108,7 +108,24 @@ This project is organized into several modules to promote separation of concerns
 
 ---
 
+## Choosing an observation API
+
+| What the app needs | Manager method | First emission |
+| --- | --- | --- |
+| Visible installed apps | [`observeApplications()`](AndroidApplications/README.md) | Current list or error |
+| Package name and Android action | [`observeApplicationChanges()`](AndroidApplications/README.md) | Next package event |
+| Contacts for search | [`observeContacts()`](AndroidContact/README.md) | Current list, denial or error |
+| Contact edits, additions and deletions | [`observeContactChanges()`](AndroidContact/README.md) | First difference after the baseline |
+| MediaStore refresh notifications | [`observeFileChanges()`](AndroidFiles/README.md) | Next notification, possibly a null URI |
+| Files in one folder | [`observeDirectory(directory)`](AndroidFiles/README.md) | Current listing, denial or error |
+
+Use snapshots to reconcile a cache after a screen or service restarts. Live events
+are only available while observing. Collect separate flows in separate coroutines.
+
 ## Installed applications
+
+See [AndroidApplications observation](AndroidApplications/README.md) for live package
+events and installed application snapshots without an app-owned broadcast receiver.
 
 Add `implementation(project(":AndroidApplications"))` to the consuming module's Gradle dependencies.
 Call `getInstalledApplications()` from a background thread to get a fresh list of `ApplicationInfo` objects for the current Android user, including visible system apps.
@@ -378,6 +395,9 @@ the picker restricts access to `Android/data` and `Android/obb`. See the
 [Android document access guide](https://developer.android.com/training/data-storage/shared/documents-files).
 
 ## Android files
+
+See [AndroidFiles observation](AndroidFiles/README.md) to watch MediaStore or track
+changes in a local directory or a folder granted through the system picker.
 
 Add `implementation(project(":AndroidFiles"))` to the consuming module. The library registers
 one file manager per SDK instance and uses Apache Commons IO for directory traversal on API 26+

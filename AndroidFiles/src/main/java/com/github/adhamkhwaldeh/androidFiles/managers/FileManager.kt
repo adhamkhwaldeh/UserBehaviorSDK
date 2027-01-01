@@ -26,6 +26,16 @@ internal class FileManager(
 ) : IFileManager, IFileAccessManager by fileAccess {
     private val resolver = context.contentResolver
 
+    private val mediaChanges by lazy { mediaChanges(resolver) }
+
+    override fun observeFileChanges() = mediaChanges
+
+    override fun observeDirectory(directory: File) =
+        directoryStates(localSignals(directory)) { listDirectory(directory) }
+
+    override fun observeDirectory(directory: Uri) =
+        directoryStates(providerSignals(resolver, childrenUri(directory))) { listDirectory(directory) }
+
     override fun createOpenDirectoryIntent(): Intent = createOpenDirectoryIntent(writable = false)
 
     override fun createOpenDirectoryIntent(writable: Boolean): Intent =
@@ -58,8 +68,11 @@ internal class FileManager(
             )
         }.sortedWith(fileOrder)
 
+    private fun childrenUri(directory: Uri) =
+        DocumentsContract.buildChildDocumentsUriUsingTree(directory, directory.treeDocumentId())
+
     override fun listDirectory(directory: Uri): List<AndroidFile> {
-        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(directory, directory.treeDocumentId())
+        val childrenUri = childrenUri(directory)
         val columns = arrayOf(
             Document.COLUMN_DOCUMENT_ID,
             Document.COLUMN_DISPLAY_NAME,

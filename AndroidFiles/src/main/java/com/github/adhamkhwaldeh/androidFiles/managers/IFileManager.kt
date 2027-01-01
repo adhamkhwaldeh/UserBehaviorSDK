@@ -8,6 +8,8 @@ import com.github.adhamkhwaldeh.androidFiles.models.AndroidFile
 import com.github.adhamkhwaldeh.androidFiles.models.FileSpace
 import com.github.adhamkhwaldeh.androidPermissions.managers.IFileAccessManager
 import com.github.adhamkhwaldeh.androidPermissions.models.FileAccessResult
+import com.github.adhamkhwaldeh.androidFiles.models.DirectoryState
+import kotlinx.coroutines.flow.Flow
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -16,6 +18,15 @@ import java.util.function.LongConsumer
 
 /** Manages app-accessible local files and documents granted through Android's picker. */
 interface IFileManager : IFileAccessManager {
+    /** Live MediaStore invalidations across volumes. Android may omit the URI. */
+    fun observeFileChanges(): Flow<Uri?>
+
+    /** Watch immediate children of a local directory, including non-media files. */
+    fun observeDirectory(directory: File): Flow<DirectoryState>
+
+    /** Watch immediate children of a granted document tree or nested directory. */
+    fun observeDirectory(directory: Uri): Flow<DirectoryState>
+
     companion object {
         fun create(context: Context): IFileManager {
             val appContext = context.applicationContext

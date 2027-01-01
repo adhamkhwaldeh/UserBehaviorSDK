@@ -7,11 +7,20 @@ import com.github.adhamkhwaldeh.commonsdk.listeners.callbacks.CallbackListener
 import com.github.adhamkhwaldeh.commonsdk.listeners.errors.ErrorListener
 import com.github.adhamkhwaldeh.commonsdk.managers.BaseManager
 import com.github.adhamkhwaldeh.commonsdk.options.BaseSDKOptions
+import com.github.adhamkhwaldeh.androidApplications.models.ApplicationChange
+import com.github.adhamkhwaldeh.androidApplications.models.ApplicationsState
+import kotlinx.coroutines.flow.Flow
 import java.io.File
 import java.io.IOException
 
 /** Provides access to installed applications, their system actions, and base APKs. */
 interface IApplicationsManager : BaseManager<CallbackListener, ErrorListener, BaseSDKOptions> {
+    /** Initial visible packages and refreshed snapshots after package broadcasts. */
+    fun observeApplications(): Flow<ApplicationsState>
+
+    /** Live package events. Replacement broadcasts suppress intermediate remove/add events. */
+    fun observeApplicationChanges(): Flow<ApplicationChange>
+
     companion object {
         /** Creates a manager backed by the application's package manager. */
         @JvmStatic

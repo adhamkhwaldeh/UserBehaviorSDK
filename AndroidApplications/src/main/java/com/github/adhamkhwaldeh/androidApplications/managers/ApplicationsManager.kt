@@ -28,6 +28,12 @@ internal class ApplicationsManager(
 ), IApplicationsManager {
     private val packageManager = context.packageManager
 
+    private val observation by lazy { ApplicationObservation(packageSignals(context), ::getInstalledApplications) }
+
+    override fun observeApplications() = observation.states
+
+    override fun observeApplicationChanges() = observation.changes
+
     @Volatile
     private var started = false
 
