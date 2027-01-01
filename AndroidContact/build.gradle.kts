@@ -29,6 +29,9 @@ kotlin {
 
 dependencies {
     api(project(":UserBehaviorSDK"))
+    api("org.jetbrains.kotlinx:kotlinx-coroutines-core:${libs.versions.kotlinxCoroutinesTest.get()}")
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
 
 afterEvaluate {

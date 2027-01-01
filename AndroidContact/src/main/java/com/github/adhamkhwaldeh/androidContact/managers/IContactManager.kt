@@ -10,9 +10,18 @@ import com.github.adhamkhwaldeh.commonsdk.listeners.errors.ErrorListener
 import com.github.adhamkhwaldeh.commonsdk.managers.BaseManager
 import com.github.adhamkhwaldeh.commonsdk.options.BaseSDKOptions
 import java.io.IOException
+import com.github.adhamkhwaldeh.androidContact.models.ContactState
+import com.github.adhamkhwaldeh.androidContact.models.ContactChangeSet
+import kotlinx.coroutines.flow.Flow
 
 /** Reads contacts available to the host app and opens Android apps for contact actions. */
 interface IContactManager : BaseManager<CallbackListener, ErrorListener, BaseSDKOptions> {
+    /** Current snapshot and subsequent updates. Observation lasts while either flow is collected. */
+    fun observeContacts(): Flow<ContactState>
+
+    /** Changes since the first successful read per collector. Denial resets the baseline. */
+    fun observeContactChanges(): Flow<ContactChangeSet>
+
     /** Returns whether the host app currently holds Android's READ_CONTACTS permission. */
     fun hasReadPermission(): Boolean
 
@@ -49,6 +58,11 @@ interface IContactManager : BaseManager<CallbackListener, ErrorListener, BaseSDK
     fun loadContactPhoto(photoUri: Uri?, fallback: Drawable? = null): Drawable?
 
     companion object {
+        /** Creates a manager with a custom quiet period for provider notifications. */
+        @JvmStatic
+        fun create(context: Context, debounceMillis: Long): IContactManager =
+            ContactManager(context.applicationContext, debounceMillis)
+
         /** Creates a manager backed by the application's content resolver. */
         @JvmStatic
         fun create(context: Context): IContactManager =

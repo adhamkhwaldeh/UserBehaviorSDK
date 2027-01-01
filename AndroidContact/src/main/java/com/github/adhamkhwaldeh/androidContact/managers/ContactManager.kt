@@ -22,11 +22,23 @@ import com.github.adhamkhwaldeh.commonsdk.managers.BaseManagerImpl
 import com.github.adhamkhwaldeh.commonsdk.options.BaseSDKOptions
 import java.io.IOException
 
-internal class ContactManager(private val context: Context) :
+internal class ContactManager(private val context: Context, debounceMillis: Long = 500L) :
     BaseManagerImpl<CallbackListener, ErrorListener, BaseSDKOptions>(
         object : BaseSDKOptions() {},
         ContactLogger,
     ), IContactManager {
+
+    init {
+        require(debounceMillis >= 0)
+    }
+
+    private val snapshots by lazy {
+        observeProvider(context.contentResolver, debounceMillis, ::hasReadPermission, ::loadContacts)
+    }
+
+    override fun observeContacts() = snapshots
+
+    override fun observeContactChanges() = snapshots.changes()
 
     @Volatile
     private var started = false
