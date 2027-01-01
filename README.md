@@ -180,7 +180,7 @@ val hasAllMediaAccess = permissions.hasAllPermissions(media)
 Both list methods return one pair per input item in input order. An unsupported permission
 returns an empty list of names and a grant status of `false`.
 
-`AccessFile` checks legacy external storage read and write permissions on API 24-28.
+`AccessFile` checks legacy external storage read and write permissions on API 24–28.
 On scoped-storage devices through API 32 it checks external storage read permission. On
 API 33 and above it checks both shared photo and video permissions for apps targeting API 33+
 and uses legacy read permission for older targets. Legacy-storage apps with an effective
@@ -492,7 +492,7 @@ thread. With contacts loaded by the SDK, pass `contact.getPhotoThumbnailUri()`.
 Before you begin the integration process, make sure you have the following:
 
 - Android Studio & a modern Android project.
-- Access to your [system's] configuration settings.
+- Access to your [system’s] configuration settings.
 - Android Studio and a modern Android toolchain (JDK 11+ recommended).
 - Optional: a DI framework (Koin is used in the samples).
 - In the future, an API Key from the [UserBehaviorSDK] service will be required.
@@ -652,8 +652,8 @@ This is useful for managing data collection based on application lifecycle event
 
 Configuration objects included in the SDK:
 
-- `SensorConfig` - configuration for sensor managers.
-- `TouchConfig` - configuration for touch managers (debounce, view tracking options, etc.).
+- `SensorConfig` — configuration for sensor managers.
+- `TouchConfig` — configuration for touch managers (debounce, view tracking options, etc.).
 
 Each manager is initialized with a **default configuration**. You can override this default for specific instances by passing a custom config object when you fetch or create a manager.
 
@@ -716,7 +716,7 @@ setContent {
 @Composable
 fun ComposeSampleScreen() {
     val sdk = LocalUserBehaviorCoreSDK.current
-    // interact with sdk - create managers, collect flows, etc.
+    // interact with sdk — create managers, collect flows, etc.
 }
 ```
 
@@ -742,12 +742,12 @@ state using `collectAsState()`.
 
 See the `app` module for sample activities:
 
-- `StartActivity` - navigation entry to samples.
-- `JavaSampleActivity` - Java-based samples.
-- `KotlinSampleActivity` - Compose-based Kotlin sample.
-- `ComposeSampleActivity` - Compose sample showing manager controls.
-- `CoroutineSampleActivity` - Flow-based sample.
-- `LiveDataSampleActivity` - LiveData-based sample using `LiveDataViewModel`.
+- `StartActivity` — navigation entry to samples.
+- `JavaSampleActivity` — Java-based samples.
+- `KotlinSampleActivity` — Compose-based Kotlin sample.
+- `ComposeSampleActivity` — Compose sample showing manager controls.
+- `CoroutineSampleActivity` — Flow-based sample.
+- `LiveDataSampleActivity` — LiveData-based sample using `LiveDataViewModel`.
 
 Run the sample app from Android Studio or via Gradle:
 
@@ -764,7 +764,7 @@ This README is a quick integration reference. For API details consult the public
 
 Primary entry points
 
-- `UserBehaviorCoreSDK` - main SDK instance and manager factory methods.
+- `UserBehaviorCoreSDK` — main SDK instance and manager factory methods.
 - Manager interfaces: `ISensorsManager`, `ITouchManager`, etc.
 - Listener interfaces and models: `SensorListener`, `TouchListener`,
   `SensorEventModel`, `MotionEventModel`, `ManagerErrorModel`.
